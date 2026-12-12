@@ -59,7 +59,7 @@ try {
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height })
-    const lastLink = await page.locator('.finish a').boundingBox()
+    const lastLink = await page.locator('.finish .link').boundingBox()
     assert(
       lastLink.y + lastLink.height <= height,
       JSON.stringify({ width, height, lastLink }),
@@ -68,9 +68,9 @@ try {
   }
   assert.match(await page.textContent('.new-pals'), /Sunny/)
   assert.match(await page.textContent('.finish'), /6 of 6/)
-  await click('.finish a')
+  await click('.finish .link')
   await page.screenshot({ path: '/tmp/rewards.jpg' })
-  assert.equal(await page.locator('.card:not(.locked)').count(), 2)
+  assert.equal(await page.locator('.card:not(.unowned)').count(), 2)
   await click('.surfaces button:nth-child(3)')
   await click('.card:has-text("Sunny")')
   await click('dialog .cta')
@@ -166,7 +166,12 @@ try {
   await click('dialog .link')
   await click('#settings')
   await click('dialog .parents')
-  await page.fill('dialog input', '1234')
+  await page.fill(
+    'dialog input',
+    String(
+      (await page.textContent('.puzzle')).match(/\d+/g).reduce((a, b) => a * b),
+    ),
+  )
   await click('dialog .cta')
   await click('.add')
   await page.fill('dialog input', 'Ocean')
@@ -177,10 +182,15 @@ try {
   await page.locator('.player').first().click()
   await page.waitForSelector('.row')
   await click('main .parents')
-  await page.fill('dialog input', '1111')
+  await page.fill('dialog input', '0')
   await click('dialog .cta')
   await page.waitForSelector('[role=alert]:visible')
-  await page.fill('dialog input', '1234')
+  await page.fill(
+    'dialog input',
+    String(
+      (await page.textContent('.puzzle')).match(/\d+/g).reduce((a, b) => a * b),
+    ),
+  )
   await click('dialog .cta')
   await page.waitForSelector('.reset')
   await page.screenshot({ path: '/tmp/parent.jpg' })

@@ -22,6 +22,7 @@ try {
     await p.evaluate((n) => {
       const data = JSON.parse(localStorage.getItem('brushquest-v1'))
       Object.assign(data.children[0], {
+        questVersion: 0,
         mask: 0,
         brush: 2,
         history: Array.from({ length: n }, (_, i) => ({
@@ -38,8 +39,11 @@ try {
   await p.click('dialog .cta')
   await p.click('.stop1')
   await p.click('dialog .cta')
-  await p.click('.atlas-link')
-  assert.equal(await p.locator('.atlas button').count(), 9)
+  await p.click('.atlas-link:not(.region)')
+  assert.equal(await p.locator('.atlas button').count(), 18)
+  await p.click('[data-id="17"]')
+  await capture('storm', 390, 844)
+  await p.click('.atlas-link:not(.region)')
   await p.click('[data-id="4"]')
   await capture('dragon', 1280, 800)
   await p.click('#start')

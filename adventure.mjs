@@ -14,36 +14,174 @@ try {
   await p.clock.install()
   await p.route('**/mouth-*.js', (route) => route.abort())
   await p.goto(process.env.TEST_URL || 'http://localhost:3000')
-  for (let i = 0; i < 4; i++) {
-    await p.click('.current')
+
+  await p.route('**/face-*.js', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: `
+export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5,y:.59,eyes:.4,center:.5,eyeSpan:.12,angle:0}:null,close(){}}}`,
+    }),
+  )
+
+  const player = () =>
+    p.evaluate(
+      () => JSON.parse(localStorage.getItem('brushquest-v1')).children[0],
+    )
+  const parents = async () => {
+    await p.click('main .parents')
+    const answer = (await p.textContent('.puzzle'))
+      .match(/\d+/g)
+      .reduce((a, b) => a * b)
+    await p.fill('dialog input', String(answer))
+    await p.click('dialog .cta')
+  }
+  await p.click('nav a[href="#progress"]')
+  await parents()
+  await p.click('.rename')
+  await p.fill('dialog input', 'Luca')
+  await p.click('dialog .cta')
+  assert.equal((await player()).name, 'Luca')
+  await parents()
+  await p.selectOption('#duration', '25')
+  await p.setViewportSize({ width: 375, height: 740 })
+  await p.click('.fix')
+  const end = await p.inputValue('#until')
+  const d = new Date(end + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() - 5)
+  await p.fill('#from', d.toISOString().slice(0, 10))
+  await p.fill('#until', end)
+  await p.screenshot({ path: '/tmp/repair.jpg' })
+  await p.click('dialog .cta')
+  await p.waitForSelector('dialog h3:has-text("6 day streak")')
+  await p.click('.close')
+  await p.waitForSelector('.stats:has-text("6 day streak")')
+  assert.equal((await player()).coins, 0)
+  await p.setViewportSize({ width: 1366, height: 768 })
+  await p.click('nav a[href="#brush"]')
+  for (const [i, stop] of [0, 2, 4, 5].entries()) {
+    await p.click('.stop' + stop)
     await p.click('dialog .secondary')
+    assert.equal(await p.textContent('#time'), '2:30')
     const zones = new Set()
     for (let j = 0; j < 6; j++) {
       zones.add(await p.textContent('#zone'))
-      await p.clock.runFor(20000)
+      await p.clock.runFor(25000)
     }
-    await p.clock.runFor(500)
+    await p.clock.runFor(600)
     assert.equal(zones.size, 6)
     assert.match(await p.textContent('.finish'), /6 of 6/)
-    if (i === 0 || i === 3) await p.click('.equip')
-    if (i === 3) await p.screenshot({ path: '/tmp/complete.jpg' })
+    assert.equal((await player()).history[i].stage, stop)
+    if (i === 0) {
+      await p.click('.equip')
+
+      await p.evaluate(() => {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const canvas = document.createElement('canvas')
+          canvas.width = 320
+          canvas.height = 240
+          const ctx = canvas.getContext('2d')
+          const stream = canvas.captureStream(24)
+          const video = setInterval(() => {
+            if (!stream.active) {
+              clearInterval(video)
+              return
+            }
+            ctx.fillStyle = '#354779'
+            ctx.fillRect(0, 0, 320, 240)
+            const circle = (x, y, r, color, h = r) => {
+              ctx.beginPath()
+              ctx.ellipse(x, y, r, h, 0, 0, 2 * Math.PI)
+              ctx.fillStyle = color
+              ctx.fill()
+            }
+            if (window.showFace) {
+              circle(160, 111, 50, '#c58258', 65)
+              circle(140, 98, 6, '#202138')
+              circle(180, 98, 6, '#202138')
+              circle(160, 142, 16, '#752635', 6)
+            }
+            if (window.showBrush) {
+              circle(223, 157, 21, '#dc302a')
+              circle(230, 154, 4, '#26be57')
+              circle(216, 165, 4, '#16b9e3')
+              circle(214, 150, 4, '#ffdf19')
+            }
+          }, 35)
+          window.testFeed = stream
+          return stream
+        }
+      })
+      await p.evaluate(() => {
+        window.showFace = true
+        window.showBrush = true
+      })
+      await p.click('#victory')
+      await p.waitForSelector('.booth .hat:visible')
+      await p.screenshot({ path: '/tmp/booth.jpg' })
+      await p.click('.booth .cta')
+      await p.clock.runFor(3100)
+      await p.waitForSelector('.booth canvas')
+      assert(await p.evaluate(() => !window.testFeed.active))
+      const [download] = await Promise.all([
+        p.waitForEvent('download'),
+        p.click('.booth a'),
+      ])
+      assert.equal(download.suggestedFilename(), 'BrushQuest.png')
+      await p.screenshot({ path: '/tmp/snapshot.jpg' })
+      await p.click('.booth .secondary')
+      await p.waitForSelector('.booth .hat:visible')
+      await p.click('.close')
+      await p.waitForFunction(() => !window.testFeed.active)
+    }
+    if (i === 3) {
+      await p.screenshot({ path: '/tmp/complete.jpg' })
+      assert(await p.isVisible('#other-path'))
+      assert((await player()).history[3].coins >= 14)
+    }
     await p.click('.finish .cta')
     await p.reload()
-    await p.waitForSelector('.current')
     assert.equal(
       await p.locator('.current').getAttribute('data-stop'),
-      String((i + 1) % 4),
+      String([1, 4, 5, 0][i]),
     )
   }
-  assert.equal(await p.textContent('h1'), 'Candy Clouds')
+  assert.match(await p.textContent('.region'), /Ch. 2/)
+  await p.screenshot({ path: '/tmp/chapter.jpg' })
+  await p.click('.region')
+  await p.click('[data-chapter="0"]')
+  assert.equal(await p.locator('.choice,.current').count(), 1)
   assert.equal(await p.locator('.hero-mask').count(), 1)
+  await p.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('brushquest-v1'))
+    data.children[0].coins = 100
+    localStorage.setItem('brushquest-v1', JSON.stringify(data))
+  })
+  await p.reload()
+  await p.click('nav a[href="#shop"]')
+  await p.screenshot({ path: '/tmp/shop.jpg' })
+  await p.click('.stock .card:last-child')
+  await p.click('dialog .cta')
+  assert.equal((await player()).coins, 55)
+  await p.reload()
+  assert.match(await p.textContent('.stock .card:last-child'), /Equipped/)
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.selectOption('.shop select', '17')
+  await p.screenshot({ path: '/tmp/shopphone.jpg' })
+  await p.click('nav a[href="#brush"]')
   await p.click('#show3d')
   assert.equal(
     await p.locator('.model').evaluate((el) => el.skin.name),
     'Sky racer',
   )
+  await p.click('.close')
+  await p.click('nav a[href="#progress"]')
+  await p.click('#more')
+  assert.equal(await p.locator('.badge:visible').count(), 17)
+  await p.screenshot({ path: '/tmp/awards.jpg', fullPage: true })
   assert.deepEqual(errors, [])
-  console.log('Four consecutive sessions, unlocks and persistence passed')
+  console.log(
+    'Parent edits, long sessions, alternate path, photos, shop, badges and persistence passed',
+  )
 } finally {
   await browser.close()
 }

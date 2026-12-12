@@ -54,88 +54,315 @@ export const worlds = [
     '🌸',
     ['Petal Pond', 'Bamboo Bridge', 'Lantern Festival', 'Blossom Temple'],
   ],
-].map(([name, item, glyph, stops], id) => ({
+  [
+    'Dino Valley',
+    'eggs',
+    '🦕',
+    ['Fern Falls', 'Raptor Run', 'Dino Gorge', 'Fossil Fort'],
+  ],
+  [
+    'Pirate Bay',
+    'doubloons',
+    '🏴‍☠️',
+    ['Parrot Pier', 'Shipwreck Cove', 'Skull Rock', 'Treasure Port'],
+  ],
+  [
+    'Crystal Caves',
+    'crystals',
+    '💎',
+    ['Quartz Gate', 'Ruby Tunnel', 'Mirror Lake', 'Gem Vault'],
+  ],
+  [
+    'Clockwork City',
+    'gears',
+    '⚙️',
+    ['Copper Street', 'Airship Dock', 'Bell Tower', 'Clock Palace'],
+  ],
+  [
+    'Moonlit Marsh',
+    'lilies',
+    '🪷',
+    ['Lily Landing', 'Frog Hollow', 'Misty Fen', 'Moon Temple'],
+  ],
+  [
+    'Sun Temple',
+    'sunstones',
+    '☀️',
+    ['Jaguar Pass', 'Jungle Steps', 'Sun Falls', 'Golden Shrine'],
+  ],
+  [
+    'Cloud Circus',
+    'juggling balls',
+    '🎪',
+    ['Balloon Park', 'Trapeze Tower', 'Juggler Lane', 'Big Top'],
+  ],
+  [
+    'Wild West',
+    'badges',
+    '🌵',
+    ['Cactus Ranch', 'Canyon Run', 'Dusty Gulch', 'Star Saloon'],
+  ],
+  [
+    'Storm Citadel',
+    'bolts',
+    '⚡',
+    ['Spark Bridge', 'Thunder Pass', 'Storm Spire', 'Lightning Keep'],
+  ],
+].map(([name, item, glyph, places], id) => ({
   id,
   name,
   item,
   glyph,
-  stops,
+  places,
   background: './world' + id + '.webp',
+  mask: id < 9 ? [0, 1, 2, 3, 5, 6, 4, 7, 8][id] : id + 1,
+  brush: id + 2,
+  island: [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 2, 2, 1, 6, 7][id],
+  landmarks:
+    id === 0
+      ? []
+      : id < 9
+        ? [0, 1, 2].map((i) => 3 * (id - 1) + i)
+        : [
+            [6, 7, 8],
+            [16, 14, 17],
+            [10, 11, 12],
+            [21, 15, 18],
+            [7, 8, 22],
+            [17, 18, 20],
+            [19, 1, 2],
+            [16, 19, 15],
+            [13, 12, 23],
+          ][id - 9],
 }))
-
 export const brushes = [
-  ['Classic', 0, '#ef352f', '#ffb52e', '#24202c'],
-  ['Seafoam', 0, '#0abbaa', '#fff9b5', '#00a0cc'],
-  ['Sky racer', 4, '#197cff', '#ffcf40', '#4defff'],
-  ['Sugar twist', 8, '#ff4592', '#fff2f9', '#ac51ff'],
-  ['Firefly', 12, '#007953', '#dbff66', '#6debb5'],
-  ['Ice wand', 16, '#52c8ff', '#e9fbff', '#375bd6'],
-  ['Lava fang', 20, '#561742', '#ff6728', '#ffd449'],
-  ['Pearl diver', 24, '#6847d9', '#67ffe0', '#ff70b9'],
-  ['Sunbeam', 28, '#f09616', '#fff386', '#ff5137'],
-  ['Nova', 32, '#3525a8', '#fd55eb', '#00faff'],
-  ['Blossom', 36, '#f65876', '#ffc4dc', '#fff1ac'],
-].map(([name, at, base, grip, tuft], id) => ({
+  ['Classic', '#ef352f', '#ffb52e', '#24202c'],
+  ['Seafoam', '#0abbaa', '#fff9b5', '#00a0cc'],
+  ['Sky racer', '#197cff', '#ffcf40', '#4defff'],
+  ['Sugar twist', '#ff4592', '#fff2f9', '#ac51ff'],
+  ['Firefly', '#007953', '#dbff66', '#6debb5'],
+  ['Ice wand', '#52c8ff', '#e9fbff', '#375bd6'],
+  ['Lava fang', '#561742', '#ff6728', '#ffd449'],
+  ['Pearl diver', '#6847d9', '#67ffe0', '#ff70b9'],
+  ['Sunbeam', '#f09616', '#fff386', '#ff5137'],
+  ['Nova', '#3525a8', '#fd55eb', '#00faff'],
+  ['Blossom', '#f65876', '#ffc4dc', '#fff1ac'],
+  ['Raptor', '#12894e', '#ffee82', '#50f479'],
+  ['Corsair', '#ac112d', '#ffcc32', '#1c2744'],
+  ['Amethyst', '#832aca', '#79dfff', '#faaaff'],
+  ['Brass bell', '#993e09', '#ffe381', '#04b1b9'],
+  ['Lilypad', '#0b786b', '#bbfb57', '#ef85da'],
+  ['Sun king', '#ff9a22', '#614229', '#fff077'],
+  ['Juggler', '#ee2848', '#fef1c9', '#4962ee'],
+  ['Sheriff', '#753018', '#f7cb44', '#f99553'],
+  ['Lightning', '#393da9', '#58f8ff', '#f8ff65'],
+].map(([name, base, grip, tuft], id) => ({
+  id,
   name,
-  at,
   base,
   grip,
   tuft,
-  id,
   type: 'brush',
+  world: id - 2,
+  price: id < 2 ? 0 : 45 + (id - 2) * 10,
 }))
 export const masks = [
   'Sky wings',
   'Flutter',
   'Red fox',
   'Frost',
-  'Wild leaf',
+  'Oasis leaf',
   'Dragon',
   'Tide wings',
   'Nebula',
   'Blossom',
   'Starlight',
-].map((name, id) => ({ name, at: id === 9 ? 0 : id * 4 + 1, id, type: 'mask' }))
-export const length = worlds.length * 4
-export function progressOf(player) {
-  return Math.min(
-    length,
-    player.history.reduce(
-      (n, h) => (h.stage === undefined || h.stage === n ? n + 1 : n),
-      0,
-    ),
-  )
+  'Triceratops',
+  'Captain',
+  'Prism',
+  'Clockmaker',
+  'Lotus',
+  'Solar crown',
+  'Harlequin',
+  'Ranger',
+  'Thunderbird',
+].map((name, id) => {
+  const world = worlds.findIndex((w) => w.mask === id)
+  return { id, name, world, type: 'mask', price: id === 9 ? 0 : 25 + world * 5 }
+})
+export const eyes = [
+  61, 62, 58, 59, 56, 60, 61, 56, 56, 62, 64, 67, 68, 60, 60, 61, 63, 63, 65,
+]
+export const chapters = [
+  [
+    'First light',
+    'Light the way',
+    'lanterns',
+    'Light a lantern for each zone.',
+  ],
+  [
+    'Hidden trail',
+    'Animal rescue',
+    'tracks',
+    'Follow the tracks to find a lost friend.',
+  ],
+  [
+    'River run',
+    'Bridge builders',
+    'planks',
+    'Gather supplies to mend the bridge.',
+  ],
+  [
+    'Midnight',
+    'Night watch',
+    'fireflies',
+    'Wake the fireflies along the trail.',
+  ],
+  ['Festival', 'Festival time', 'ribbons', 'Collect ribbons for the parade.'],
+  ['The summit', 'Summit climb', 'flags', 'Raise a flag at every checkpoint.'],
+  [
+    'Grand finale',
+    'Royal delivery',
+    'jewels',
+    'Carry the jewels to the royal vault.',
+  ],
+]
+export const stops = 6
+export const worldSize = chapters.length * stops
+export const length = worlds.length * worldSize
+const forks = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 4],
+  [3, 5],
+  [4, 5],
+]
+// Optional bridges let explorers change routes in later chapters.
+export function paths(base) {
+  const chapter = Math.floor((base % worldSize) / stops)
+  if (chapter === 0) return forks
+  if (chapter % 3 === 1) return [...forks, [1, 4]]
+  if (chapter % 3 === 2) return [...forks, [2, 3]]
+  return [...forks, [1, 4], [2, 3]]
 }
-export function gear(player, type) {
-  const item = (type === 'brush' ? brushes : masks)[player[type]]
-  return item && item.at <= progressOf(player)
-    ? item
-    : type === 'brush'
-      ? brushes[0]
-      : null
-}
-export const prizeAt = (n) =>
-  [...brushes, ...masks].find((i) => n > 0 && i.at === n)
-// Follow adjacent zones around the mouth. Pair each route with each challenge once.
-const routes = [0, 3, 1, 4, 2, 5, 0, 3, 1, 4, 2, 5].map((start, i) =>
-  Array.from({ length: 6 }, (_, j) => (start + (i < 6 ? j : -j) + 6) % 6),
-)
+export const baseFor = (id, chapter) => id * worldSize + chapter * stops
 export function trip(stage) {
-  const world = worlds[Math.floor(stage / 4)],
-    stop = stage % 4
-  const game = (world.id + stop) % 3
+  const world = worlds[Math.floor(stage / worldSize)],
+    chapter = Math.floor((stage % worldSize) / stops),
+    stop = stage % stops
+  const [a, b, c, d] = world.places
+  const names = [a, b, c, 'Echo ' + a, 'Secret ' + c, d]
+  const title =
+    chapter === 0
+      ? names[stop]
+      : [a, b, c, 'Echo Point', 'Secret Path', d][stop] +
+        ' · ' +
+        ['', 'Rescue', 'Rapids', 'Nightfall', 'Parade', 'Ascent', 'Finale'][
+          chapter
+        ]
+  const key = stage % worldSize
+  // Six prompts follow an adjacent circuit. Rotate the starting tooth and
+  // alternate direction. Later missions mix different collection challenges.
+  const order = Array.from(
+    { length: 6 },
+    (_, i) => (stage + (key % 2 ? -i : i) + 6) % 6,
+  )
+  const games = order.map((_, i) =>
+    chapter === 0 && stop < 3
+      ? (stop + world.id) % 3
+      : (Math.floor((key + 3) / 3 ** (i % 4)) + world.id + Math.floor(i / 2)) %
+        3,
+  )
+  const target = 8 + ((key * 7 + world.id) % 16)
   return {
     stage,
     world,
+    chapter,
     stop,
-    title: world.stops[stop],
-    order:
-      routes[
-        stop === 3 ? (world.id + 3) % 9 : Math.floor(world.id / 3) * 3 + stop
-      ],
-    game,
-    finale: stop === 3,
+    title,
+    order,
+    games,
+    game: games[0],
+    finale: stop === 5,
+    target,
+    name: world.name + ' · ' + chapters[chapter][0] + ' · ' + title,
   }
+}
+export function upgrade(p) {
+  if (p.questVersion) return
+  let n = 0
+  for (const h of p.history) {
+    if (h.stage === undefined) h.stage = n < 36 ? n : null
+    if (h.stage === n && n < 36) n++
+    if (h.stage != null)
+      h.stage = baseFor(Math.floor(h.stage / 4), 0) + [0, 1, 3, 5][h.stage % 4]
+  }
+  p.owned = []
+  for (let i = 0; i < 9; i++) {
+    if (n > i * 4) p.owned.push('mask' + i)
+    if (n >= i * 4 + 4) p.owned.push('brush' + (i + 2))
+  }
+  p.coins = p.history.length * 6
+  p.questVersion = 1
+  p.mapBase = n < 36 ? baseFor(Math.floor(n / 4), 0) : stops
+}
+export function completed(p) {
+  return new Set(
+    p.history
+      .filter(
+        (h) => Number.isInteger(h.stage) && h.stage >= 0 && h.stage < length,
+      )
+      .map((h) => h.stage),
+  )
+}
+export const progressOf = (p) => completed(p).size
+export function accessible(done, stage) {
+  if (!Number.isInteger(stage) || stage < 0 || stage >= length) return false
+  if (done.has(stage)) return true
+  const stop = stage % stops
+  return !stop
+    ? stage % worldSize === 0 || done.has(stage - 1)
+    : paths(stage - stop).some(
+        ([from, to]) => stop === to && done.has(stage - stop + from),
+      )
+}
+export function nextStage(done, base, from) {
+  const local = from - base
+  const options = paths(base)
+    .filter(([i]) => i === local)
+    .map(([, j]) => base + j)
+  return [
+    ...options,
+    ...Array.from({ length: stops }, (_, i) => base + i),
+  ].find((n) => !done.has(n) && accessible(done, n))
+}
+export const owns = (p, it) =>
+  !!it && (!it.price || p.owned?.includes(it.type + it.id))
+export function gear(p, type) {
+  const item = (type === 'brush' ? brushes : masks)[p[type]]
+  return owns(p, item) ? item : type === 'brush' ? brushes[0] : null
+}
+export function buy(p, it) {
+  if (!it || owns(p, it) || !(p.coins >= it.price)) return false
+  p.coins -= it.price
+  p.owned.push(it.type + it.id)
+  return true
+}
+export function prize(p, world, first, finale, rand = Math.random) {
+  const coins = 4 + Math.floor(rand() * 6) + (finale ? 10 : 0)
+  const themed = masks[world.mask]
+  let gift = null
+  if (first && p.owned.length === 0 && !owns(p, themed)) gift = themed
+  else if (rand() < 0.09) {
+    const available = masks.filter((m) => !owns(p, m))
+    gift = !owns(p, themed)
+      ? themed
+      : (available[Math.floor(rand() * available.length)] ?? null)
+  }
+  if (gift) p.owned.push('mask' + gift.id)
+  p.coins += coins
+  return { coins, gift }
 }
 export function gearArt(item) {
   if (item.type === 'mask')

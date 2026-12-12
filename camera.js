@@ -1,3 +1,4 @@
+import { eyes } from './journey.js'
 import { ovalWidth, framing } from './readiness.js'
 import { markerDetector } from './tracker.js'
 
@@ -17,9 +18,10 @@ export function camera(view) {
   let maskId,
     timed = false
   // Image-specific centers of the eye cutouts, in fractions of the full sprite.
-  const eyeY = [0.61, 0.62, 0.58, 0.59, 0.56, 0.6, 0.61, 0.56, 0.56, 0.62]
+  const eyeY = eyes.map((y) => y / 100)
   const eyeDistance = [
-    0.413, 0.366, 0.41, 0.42, 0.385, 0.384, 0.375, 0.407, 0.393, 0.406,
+    0.413, 0.366, 0.41, 0.42, 0.385, 0.384, 0.375, 0.407, 0.393, 0.406, 0.43,
+    0.43, 0.44, 0.43, 0.43, 0.43, 0.42, 0.404, 0.412,
   ]
   function maskScale(f) {
     return f.eyeSpan / eyeDistance[maskId]
@@ -179,7 +181,7 @@ export function camera(view) {
     get hasFace() {
       return !!face && performance.now() - seen < 450
     },
-    photo() {
+    photo(preview = false) {
       const picture = document.createElement('canvas')
       const w = (picture.width = video.videoWidth),
         h = (picture.height = video.videoHeight)
@@ -201,6 +203,8 @@ export function camera(view) {
         ctx.rotate(face.angle)
         ctx.drawImage(mask, -size * 0.5, -size * eyeY[maskId], size, size)
       }
+      ctx.resetTransform()
+      if (preview) return picture
       const a = document.createElement('a')
       a.href = picture.toDataURL('image/png')
       a.download = 'BrushQuest.png'

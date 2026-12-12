@@ -50,7 +50,12 @@ try {
   await p.reload()
   await p.click('#settings')
   await p.click('.parents')
-  await p.fill('dialog input', '9876')
+  await p.fill(
+    'dialog input',
+    String(
+      (await p.textContent('.puzzle')).match(/\d+/g).reduce((a, b) => a * b),
+    ),
+  )
   await p.click('dialog .cta')
   await p.click('summary')
   await p.waitForSelector('.report-model canvas', { timeout: 7000 })

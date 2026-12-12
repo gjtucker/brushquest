@@ -1,3 +1,13 @@
+import { upgrade } from './journey.js'
+import {
+  dayKey,
+  daysFor,
+  streak,
+  duration,
+  clock,
+  adjust,
+  award,
+} from './habits.js'
 import { guide } from './guide.js'
 export function migrate(data) {
   if (!data.children) {
@@ -10,6 +20,12 @@ export function migrate(data) {
     ]
     delete data.history
     data.active = 0
+  }
+  delete data.pin
+  delete data.salt
+  for (const person of data.children) {
+    upgrade(person)
+    award(person)
   }
 }
 export const labels = [
@@ -27,16 +43,16 @@ const safe = (s) =>
     .replaceAll('>', '&gt;')
 const localDay = (t) => new Date(t).toDateString()
 export function summary(child, now = new Date()) {
+  const days = daysFor(child)
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now)
     d.setDate(d.getDate() - 6 + i)
-    const count = child.history.filter(
-      (h) => localDay(h.date) === localDay(d),
-    ).length
+    const count = days.get(dayKey(d)) || 0
     return {
       d,
       count,
       missed:
+        !count &&
         d < new Date(child.started || child.history[0]?.date || now) &&
         localDay(d) !== localDay(child.started || child.history[0]?.date || now)
           ? null
@@ -46,22 +62,6 @@ export function summary(child, now = new Date()) {
     }
   })
   return week
-}
-async function derive(pin, salt) {
-  const encode = (s) => new TextEncoder().encode(s)
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encode(pin),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  )
-  const hash = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: encode(salt), iterations: 160000 },
-    key,
-    256,
-  )
-  return btoa(String.fromCharCode(...new Uint8Array(hash)))
 }
 export function family(data, popup, save, route) {
   const $ = (s) => document.querySelector('dialog ' + s)
@@ -86,31 +86,74 @@ export function family(data, popup, save, route) {
     $('.parents').onclick = gate
   }
   function gate() {
+    const a = 2 + Math.floor(Math.random() * 8),
+      b = 2 + Math.floor(Math.random() * 8)
     popup(
       'For parents',
-      `<form><p>${data.pin ? 'Enter your four-digit parent PIN.' : 'Choose a four-digit parent PIN for this browser. Keep it safe. It cannot be recovered.'}</p>
-   <input aria-label="Parent PIN" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>
-   <p role="alert"></p><button class="cta">${data.pin ? 'Open dashboard' : 'Set PIN'}</button></form>`,
+      `<form><p>Solve to open the parent dashboard</p>
+    <h3 class="puzzle">${a} × ${b} = ?</h3>
+    <input aria-label="Answer" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" autocomplete="off" required>
+    <p role="alert"></p><button class="cta">Open dashboard</button></form>`,
     )
-    const form = $('form')
-    form.onsubmit = async (e) => {
+    $('input').focus()
+    $('form').onsubmit = (e) => {
       e.preventDefault()
-      if (!crypto.subtle) {
-        $('[role=alert]').textContent =
-          'Use HTTPS or localhost to set up the parent PIN.'
+      if (Number($('input').value) !== a * b) {
+        $('[role=alert]').textContent = 'Try again.'
+        $('input').select()
         return
       }
-      const salt = data.salt || crypto.randomUUID()
-      const hash = await derive($('input').value, salt)
-      if (!form.isConnected || !document.querySelector('dialog').open) return
-      if (data.pin && hash !== data.pin) {
-        $('[role=alert]').textContent = 'Incorrect PIN. Try again.'
-        return
-      }
-      data.salt = salt
-      data.pin = hash
-      save()
+      if (location.hash === '#progress')
+        document.querySelector('dialog').addEventListener(
+          'close',
+          () => {
+            if (
+              location.hash === '#progress' &&
+              !document.querySelector('dialog').open
+            )
+              route()
+          },
+          { once: true },
+        )
       dashboard(data.active)
+    }
+  }
+  function corrections(i) {
+    clearReport()
+    const p = data.children[i]
+    const today = dayKey(Date.now())
+    const entries = Object.entries(p.offline || {})
+      .sort()
+      .reverse()
+    popup(
+      'Edit streak',
+      `<form class="corrections"><p>${safe(p.name)} · ${streak(p)} day streak</p>
+    <p>Count brushing away from the app, including vacation days. Choose one date or a range.</p>
+    <label>From <input id="from" required type="date" value="${today}" min="2000-01-01" max="${today}"></label>
+    <label>Through <input id="until" required type="date" value="${today}" min="2000-01-01" max="${today}"></label>
+    <label>Offline per day<select id="howmany"><option value="1">1 brush</option><option value="2">2 brushes</option><option value="0">Clear offline</option></select></label>
+    <small>Replaces offline counts for these dates. Recorded sessions stay unchanged.</small>
+    <p role="alert"></p><button class="cta">Save dates</button><button class="link" type="button">Cancel</button></form>
+    ${entries.length ? '<details><summary>Offline days (' + entries.length + ')</summary>' + entries.map(([date, n]) => '<p>' + safe(date) + ' · ' + Number(n) + '</p>').join('') + '</details>' : ''}`,
+    )
+    $('#from').onchange = () => ($('#until').value = $('#from').value)
+    $('.link').onclick = () => dashboard(i)
+    $('form').onsubmit = (e) => {
+      e.preventDefault()
+      if (
+        !adjust(
+          p,
+          $('#from').value,
+          $('#until').value,
+          Number($('#howmany').value),
+        )
+      ) {
+        $('[role=alert]').textContent = 'Check the start and end dates.'
+        return
+      }
+      award(p)
+      save()
+      dashboard(i)
     }
   }
   let stopReport
@@ -126,7 +169,9 @@ export function family(data, popup, save, route) {
     popup(
       'Parent dashboard',
       `<div class="profiles">${data.children.map((p, k) => `<button class="secondary" aria-pressed="${i === k}">${safe(p.name)}</button>`).join('')}<button class="secondary add">+ Add child</button></div>
-    <h3>${safe(child.name)}</h3>
+    <h3>${safe(child.name)} · ${streak(child)} day streak</h3>
+    <div class="profiles"><button class="secondary rename">Edit name</button><button class="secondary fix">Edit streak</button></div>
+    <label>Time per zone<select id="duration">${[20, 25, 30].map((n) => `<option value="${n}" ${n === duration(child) ? 'selected' : ''}>${n}s · ${clock(n * 6)} total</option>`).join('')}</select></label>
     <p>${week[6].count} of 2 sessions today · ${week.reduce((n, d) => n + d.missed, 0)} missed in the previous six days</p>
     <div class="week">${week.map(({ d, count, missed }) => `<div>${d.toLocaleDateString('en', { weekday: 'short' })}<b class="${missed ? 'short' : ''}">${missed === null ? '–' : count + '/2'}</b></div>`).join('')}</div>
     <h3>Recent sessions</h3>
@@ -138,12 +183,12 @@ export function family(data, popup, save, route) {
             .map(
               (
                 h,
-              ) => `<details><summary>${new Date(h.date).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · 2 min · ${h.stars} ★</summary>
+              ) => `<details><summary>${new Date(h.date).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${clock(6 * duration(h))} · ${h.stars} ★</summary>
      ${
        h.motion
-         ? `<p>${h.mixed ? 'Switched to timer' : h.calibrated ? 'Position and motion' : 'Motion only'} · ${Math.round(h.motion.reduce((a, b) => a + b, 0) / 1200)}% of session tracked</p>
+         ? `<p>${h.mixed ? 'Switched to timer' : h.calibrated ? 'Position and motion' : 'Motion only'} · ${Math.round(h.motion.reduce((a, b) => a + b, 0) / (duration(h) * 60))}% of session tracked</p>
      <div class="model report-model"></div><p>Mint shows at least 8 seconds of activity. Gold shows less.</p>
-     ${labels.map((z, j) => `<div class="report"><span>${z}</span><meter min="0" max="20000" value="${h.motion[j]}"></meter>${(h.motion[j] / 1000).toFixed(1)}s</div>`).join('')}
+     ${labels.map((z, j) => `<div class="report"><span>${z}</span><meter min="0" max="${duration(h) * 1000}" value="${h.motion[j]}"></meter>${(h.motion[j] / 1000).toFixed(1)}s</div>`).join('')}
      <p>Under 8s of activity during the prompt · ${labels.filter((_, j) => h.motion[j] < 8000).join(', ') || 'None'}</p>`
          : '<p>' +
            (h.camera
@@ -159,7 +204,7 @@ export function family(data, popup, save, route) {
         : '<p>No completed sessions yet.</p>'
     }
     <p>Activity estimates reflect brush movement during each prompt. They cannot confirm tooth contact or cleaning. Missing camera data may mean the dots were out of view.</p>
-    <button class="secondary rename">Rename child</button>
+
     <button class="link reset">Reset this child’s progress</button>`,
     )
     document.querySelectorAll('dialog details').forEach((detail, index) => {
@@ -190,6 +235,11 @@ export function family(data, popup, save, route) {
     document
       .querySelectorAll('.profiles button[aria-pressed]')
       .forEach((btn, k) => (btn.onclick = () => dashboard(k)))
+    $('.fix').onclick = () => corrections(i)
+    $('#duration').onchange = (e) => {
+      child.seconds = Number(e.target.value)
+      save()
+    }
     $('.add').onclick = () => edit()
     $('.rename').onclick = () => edit(i)
     $('.reset').onclick = () => {
@@ -199,12 +249,13 @@ export function family(data, popup, save, route) {
         `<p>Clear all sessions and rewards for ${safe(child.name)}?</p><button class="cta">Reset progress</button><button class="link">Cancel</button>`,
       )
       $('.cta').onclick = () => {
-        child.history = []
-        child.level = 0
-        child.costume = -1
-        child.mask = null
-        child.brush = 0
-        child.started = Date.now()
+        data.children[i] = {
+          name: child.name,
+          seconds: duration(child),
+          history: [],
+          started: Date.now(),
+        }
+        upgrade(data.children[i])
         save()
         route()
       }
@@ -225,6 +276,7 @@ export function family(data, popup, save, route) {
       if (i == null) {
         data.children.push({ name, history: [], started: Date.now() })
         data.active = data.children.length - 1
+        upgrade(data.children[data.active])
       } else data.children[i].name = name
       save()
       route()

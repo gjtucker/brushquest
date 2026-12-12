@@ -8,9 +8,9 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage()
-  await page.goto('http://localhost:3000')
+  await page.goto(process.env.TEST_URL || 'http://localhost:3000')
   const asset = readdirSync('./dist/assets').find((n) => n.startsWith('mouth-'))
-  for (const skin of brushes) {
+  for (const skin of brushes.slice(Number(process.env.FROM_BRUSH || 0))) {
     const frames = await page.evaluate(
       async ({ asset, skin }) => {
         const { mount } = await import('/assets/' + asset)

@@ -11,14 +11,65 @@ import {
 } from 'lucide'
 import {
   worlds,
-  brushes,
+  chapters,
+  worldSize,
+  stops,
+  completed,
+  accessible,
+  paths,
   trip,
-  progressOf,
-  length,
-  gearArt,
   gear,
+  nextStage,
+  baseFor,
+  eyes,
 } from './journey.js'
 const $ = (s) => document.querySelector(s)
+const wide = [
+  [10, 55],
+  [31, 28],
+  [32, 82],
+  [64, 28],
+  [68, 82],
+  [90, 55],
+]
+const tall = [
+  [50, 85],
+  [18, 67],
+  [82, 67],
+  [18, 36],
+  [82, 36],
+  [50, 16],
+]
+function pointsFor(points, chapter, portrait = false) {
+  if (!chapter) return points
+  const swing = [0, -1, 1, -0.5, 0.8, -0.8, 0.5][chapter]
+  return points.map(([x, y], i) =>
+    portrait
+      ? [
+          x + swing * [12, 1, -4, 5, -1, -12][i],
+          y + swing * [0, -4, 4, -4, 4, 0][i],
+        ]
+      : [
+          x + swing * [0, 3, -2, 4, -2, 0][i],
+          y + swing * [14, 3, -4, 4, -3, -14][i],
+        ],
+  )
+}
+function trail(points, base, done, layout) {
+  return `<svg class="${layout}-line" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${paths(
+    base,
+  )
+    .map(([i, j]) => {
+      const [x, y] = points[i],
+        [u, v] = points[j]
+      const curve =
+        layout === 'wide'
+          ? `C${x + (u - x) * 0.48} ${y + 8} ${u - (u - x) * 0.48} ${v - 7}`
+          : `C${x + 6} ${(v + y) / 2} ${u - 5} ${(v + y) / 2}`
+      return `<path class="${done.has(base + i) ? 'lit' : ''}" d="M${x} ${y} ${curve} ${u} ${v}"/>`
+    })
+    .join('')}</svg>`
+}
 export function mapScreen({
   player,
   icon,
@@ -29,120 +80,140 @@ export function mapScreen({
   demo,
   help,
   chime,
+  save,
 }) {
-  const completed = progressOf(player)
-  const next = Math.min(completed, length - 1)
-  let current = Math.floor(next / 4)
-  const openWorld = Math.floor(completed / 4)
-  const mask = gear(player, 'mask')
+  const done = completed(player),
+    mask = gear(player, 'mask')
   const avatar =
-    player.costume >= 0
+    player.costume != null && player.costume >= 0
       ? player.costume >= 6
         ? './art/baby' + (player.costume - 6) + '.webp'
         : './friend' + player.costume + '.webp'
       : './finn.webp'
+  let current, chapter
+  function chapterOf(id) {
+    return player.routes?.[id] ?? 0
+  }
   function atlas() {
     popup(
       'Choose a world',
-      `<div class="atlas">${worlds
-        .map(
-          (
-            w,
-          ) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.background})">
-  <small>${w.id > openWorld ? icon(Lock, 15) : w.id < openWorld ? icon(Check, 16) : 'Now'}</small><span>${w.name}</span></button>`,
-        )
-        .join('')}</div>`,
+      `<div class="atlas">${worlds.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.background})"><small>${[...done].filter((n) => Math.floor(n / worldSize) === w.id).length}/${worldSize}</small><span>${w.name}</span></button>`).join('')}</div>`,
     )
     modal.className = 'atlas-window'
     document
       .querySelectorAll('.atlas button')
       .forEach((b) => (b.onclick = () => draw(+b.dataset.id)))
   }
-  function draw(id) {
+  function regions() {
+    popup(
+      worlds[current].name,
+      `<p>Find a treasure chest to open the next chapter. You can return for other paths anytime.</p><div class="chapters">${chapters
+        .map(([name], i) => {
+          const n = baseFor(current, i),
+            open = accessible(done, n)
+          return `<button class="secondary" aria-pressed="${i === chapter}" data-chapter="${i}" ${open ? '' : 'disabled'}>${i + 1}. ${name}<span>${open ? [...done].filter((x) => x >= n && x < n + stops).length + '/6' : icon(Lock, 16)}</span></button>`
+        })
+        .join('')}</div>`,
+    )
+    document
+      .querySelectorAll('[data-chapter]')
+      .forEach((b) => (b.onclick = () => draw(current, +b.dataset.chapter)))
+  }
+  function draw(id, area) {
     modal.close()
     current = (id + worlds.length) % worlds.length
+    chapter = area ?? chapterOf(current)
     const w = worlds[current],
-      base = current * 4
-    const locked = current > openWorld
-    const stage = base + Math.max(0, Math.min(3, completed - base))
-    const finished = current < openWorld
-    // CSS variables resolve URLs relative to the consuming stylesheet.
+      base = baseFor(current, chapter)
+    player.mapBase = base
+    player.routes ??= {}
+    player.routes[current] = chapter
+    save()
+    const selected = nextStage(done, base, player.lastStop)
     const backdrop = new URL(w.background, document.baseURI).href
     document.body.style.setProperty('--world', 'url(' + backdrop + ')')
     document.body.classList.add('in-world')
     document.body.dataset.world = current
     document.body.style.setProperty('--tone', tones[current])
-    const nodes = w.stops
-      .map((title, i) => {
+    const horizontal = pointsFor(wide, chapter),
+      vertical = pointsFor(tall, chapter, true)
+    const nodes = horizontal
+      .map(([x, y], i) => {
         const n = base + i,
-          active = n === completed
+          active = n === selected,
+          cleared = done.has(n),
+          open = accessible(done, n),
+          goal = i === 5
+        const title = trip(n).title
         const place =
           i === 0
             ? art('sky', 3)
-            : current === 0
-              ? art('sky', i - 1)
-              : art('place', (current - 1) * 3 + i - 1)
-        return `<button data-stop="${i}" aria-label="${i + 1}. ${title}${n > completed ? ', locked' : active ? ', next brushing' : ', replay'}" class="isle stop${i} ${active ? 'current' : n < completed ? 'cleared' : 'future'}">
-    <img class="rock" src="${current ? './island' + current + '.webp' : './prop' + i + '.webp'}" alt="">
-    ${active ? `<span class="traveller ${!avatar.includes('finn') ? 'buddy' : ''}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + [61, 62, 58, 59, 56, 60, 61, 56, 56, 62][mask.id] + '%" src="./mask' + mask.id + '.webp" alt="">' : ''}</span>` : ''}
-    ${active ? '' : '<span class="landmark">' + place + '</span>'}
+            : i === 4
+              ? art('baby', current)
+              : current === 0
+                ? art('sky', (i - 1 + chapter) % 3)
+                : art('place', w.landmarks[(i - 1 + chapter) % 3])
+        const rock = w.island
+          ? './island' + w.island + '.webp'
+          : './prop' + (i % 4) + '.webp'
+        const hero = `<span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + eyes[mask.id] + '%" src="./mask' + mask.id + '.webp" alt="">' : ''}</span>`
+        return `<button style="--x:${x}%;--y:${y}%;--mx:${vertical[i][0]}%;--my:${vertical[i][1]}%" data-stop="${i}" aria-label="${i + 1}. ${title}, ${cleared ? 'replay' : open ? 'available' : 'locked'}" class="isle stop${i} ${goal ? 'treasure' : ''} ${active ? 'current' : cleared ? 'cleared' : open ? 'choice' : 'future'}">
+    <span class="dock"><img class="rock" src="${rock}" alt="">
+    ${goal ? `<span class="glints" aria-hidden="true"></span><img class="chest" src="${cleared ? './art/sky4.webp' : './prop4.webp'}" alt="">` : active ? hero : '<span class="landmark">' + place + '</span>'}
     <span class="stop-name">${title}</span>
-    <div class="medal">${n < completed ? icon(Check, 36) : i + 1}${n > completed ? `<small>${art('ui', 4)}</small>` : ''}</div>
-    </button>`
+    <span class="medal">${cleared ? icon(Check, 28) : i + 1}${open ? '' : '<small>' + art('ui', 4) + '</small>'}</span></span></button>`
       })
       .join('')
-    main.innerHTML = `<section class="journey">
+    const nextChapter = chapter < chapters.length - 1
+    const left = Array.from({ length: stops }, (_, i) => base + i).filter(
+      (n) => !done.has(n),
+    ).length
+    main.innerHTML = `<section class="journey" data-area="${chapter}">
    ${sparks(22)}<div class="wind" aria-hidden="true">${art('sky', 5)}${art('sky', 5)}</div>
    <div class="world-heading">
-    <button class="atlas-link">World ${current + 1} of ${worlds.length} ${icon(ChevronDown, 17)}</button>
+    <div class="selectors"><button class="atlas-link">World ${current + 1} of ${worlds.length} ${icon(ChevronDown, 15)}</button>
+    <button class="atlas-link region">Ch. ${chapter + 1} · ${chapters[chapter][0]}${left < stops ? ' · ' + (stops - left) + '/6' : ''} ${icon(ChevronDown, 15)}</button></div>
     <div class="world-switch"><button class="round" aria-label="Previous world">${icon(ChevronLeft, 27)}</button><h1>${w.name}</h1><button aria-label="Next world" class="round">${icon(ChevronRight, 27)}</button></div>
    </div>
-   <div class="trail">
-    <svg class="wide-line" viewBox="0 0 1000 400" preserveAspectRatio="none"><path d="M98 252 C190 285 175 128 300 128 S390 245 500 245 S590 125 700 125 S820 260 904 225"/></svg>
-    <svg class="tall-line" viewBox="0 0 400 600" preserveAspectRatio="none"><path d="M92 488 C130 400 258 538 286 401 S55 396 88 276 S224 286 298 198 S217 54 144 114"/></svg>
-    ${nodes}
-    <button class="isle treasure" aria-label="World treasure"><img class="rock" src="${current ? './island' + current + '.webp' : './prop2.webp'}" alt=""><span class="glints" aria-hidden="true"></span><img class="chest" src="${finished ? './art/sky4.webp' : './prop4.webp'}" alt=""><span class="stop-name">Treasure</span>${finished ? '<b>' + icon(Check) + '</b>' : ''}</button>
-   </div>
+   <div class="trail">${trail(horizontal, base, done, 'wide')}${trail(vertical, base, done, 'tall')}${nodes}</div>
    <div class="map-actions">
-    <button id="start" class="cta">${locked ? icon(Lock) : icon(Play, 26)}${locked ? 'Back to my path' : finished ? 'Play again' : 'Start brushing'}</button>
-    <div class="links"><button class="link" id="show3d">${icon(Box, 20)}3D guide</button><button class="link" id="help">${icon(CircleHelp, 20)}How to play</button></div>
-   </div>
-  </section>`
+    <button id="start" class="cta">${icon(Play, 26)}${selected != null ? 'Start brushing' : nextChapter ? 'Next chapter' : 'Explore worlds'}</button>
+    <div class="links"><button class="link" id="show3d">${icon(Box, 20)}3D guide</button><a class="link purse" href="#shop" aria-label="Shop · ${player.coins} coins">${art('drop', 10)}${player.coins} · Shop</a><button class="link" id="help">${icon(CircleHelp, 20)}How to play</button></div>
+   </div></section>`
     if (document.body.classList.contains('advanced')) {
-      const traveller = $('.traveller')
+      const actor = $('.traveller')
+      const old = document.querySelector(
+        '[data-stop="' + (player.lastStop - base) + '"]',
+      )
       if (
-        traveller &&
+        old &&
+        actor &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
-        const previous = stage % 4 ? $('.stop' + ((stage % 4) - 1)) : null
-        const from = previous?.getBoundingClientRect(),
+        const from = old.getBoundingClientRect(),
           to = $('.current').getBoundingClientRect()
-        const dx = from ? from.left - to.left : -110,
-          dy = from ? from.top - to.top : 60
-        traveller.animate(
+        actor.animate(
           [
-            { translate: dx + 'px ' + dy + 'px', opacity: 0.25 },
             {
-              translate: dx * 0.6 + 'px ' + (dy * 0.4 - 50) + 'px',
-              opacity: 1,
+              translate: from.x - to.x + 'px ' + (from.y - to.y) + 'px',
+              opacity: 0.3,
             },
             { translate: '0px 0px' },
           ],
-          { duration: 950, easing: 'ease-in-out' },
+          { duration: 820, easing: 'ease-in-out' },
         )
       }
       document.body.classList.remove('advanced')
     }
-    const surface = $('.journey')
     let touch
-    surface.addEventListener(
+    $('.journey').addEventListener(
       'touchstart',
       (e) => {
         touch = e.touches.length === 1 ? e.touches[0] : null
       },
       { passive: true },
     )
-    surface.addEventListener(
+    $('.journey').addEventListener(
       'touchend',
       (e) => {
         if (!touch) return
@@ -156,6 +227,7 @@ export function mapScreen({
       { passive: true },
     )
     $('.atlas-link').onclick = atlas
+    $('.region').onclick = regions
     document.querySelectorAll('.world-switch button').forEach(
       (b, i) =>
         (b.onclick = () => {
@@ -166,31 +238,27 @@ export function mapScreen({
     $('#show3d').onclick = demo
     $('#help').onclick = help
     $('#start').onclick = () =>
-      locked ? draw(openWorld) : play(finished ? base : stage)
+      selected != null
+        ? play(selected)
+        : nextChapter
+          ? draw(current, chapter + 1)
+          : atlas()
     document.querySelectorAll('[data-stop]').forEach(
       (b, i) =>
         (b.onclick = () => {
           const n = base + i
-          if (n <= completed) {
-            play(n)
-            return
-          }
+          if (accessible(done, n)) return play(n)
+          const names = paths(base)
+            .filter(([, to]) => i === to)
+            .map(([from]) => trip(base + from).title)
           popup(
             trip(n).title,
-            `<p>Finish ${trip(n - 1).title} in ${trip(n - 1).world.name} to unlock this stop.</p><button class="cta">My next stop</button>`,
+            `<div class="prize">${i === 5 ? art('sky', 4) : art('baby', current)}</div><p>Finish ${names.join(' or ')} to unlock this ${i === 5 ? 'treasure and earn 10 extra coins' : 'stop'}.</p><button class="cta">Got it!</button>`,
           )
-          $('dialog .cta').onclick = () => draw(openWorld)
+          $('dialog .cta').onclick = () => modal.close()
         }),
     )
-    $('.treasure').onclick = () => {
-      const reward = brushes[current + 2]
-      popup(
-        reward.name,
-        `<div class="gear-preview">${gearArt(reward)}</div><p>${finished ? 'You found this brush! Find it in your gear.' : 'Finish all four stops in ' + w.name + ' to unlock this toothbrush.'}</p>
-      ${finished ? '<a class="cta" href="#rewards">My gear</a>' : '<button class="cta">Got it!</button>'}`,
-      )
-      if (!finished) $('dialog .cta').onclick = () => modal.close()
-    }
   }
-  draw(current)
+  const base = player.mapBase || 0
+  draw(Math.floor(base / worldSize), Math.floor((base % worldSize) / stops))
 }

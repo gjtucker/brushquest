@@ -134,7 +134,7 @@ export function soundtrack(prefs) {
       music.connect(output)
       next = Math.ceil(ms / beat)
     }
-    const key = [0, 5, -2, 2, -5, 3, -3, 7, -1][world]
+    const key = [0, 5, -2, 2, -5, 3, -3, 7, -1][world % 9]
     const quiet = !!narrator
     music.gain.setTargetAtTime(quiet ? 0.33 : 0.84, ctx.currentTime, 0.075)
     if (next * beat < ms - 100) next = Math.ceil(ms / beat)

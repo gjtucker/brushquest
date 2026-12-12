@@ -6,13 +6,29 @@ An independent, MIT-licensed brushing coach for the browser, inspired by Hum Kid
 
 ## Fantasy journey
 
-Journey has nine worlds, each with four islands and a treasure chest. Swipe horizontally, use the arrows or open the world selector to preview any world. Start brushing follows the active island. Select a completed island to replay it. Each of the 36 stops pairs a route through all six zones with a collection challenge. The fourth island in a world mixes the three challenges.
+Explore 18 worlds in any order. Each has seven chapters of six stops, for **756 sessions** if you explore every branch. That covers 378 days at two sessions per day. The game combines 18 illustrated settings with different zone routes, three collection games, changing targets, chapter stories and lighting. The worlds and game mechanics recur as the combinations change.
 
-One completed two-minute session at the active island advances the path. Both camera and timer sessions count. Quitting early, replaying an earlier island and playing a free game do not move the path forward. Older completed sessions from before the journey update receive one stop of credit each. No need to brush extra times to progress.
+Choose a world by swiping, using the arrows or opening the world selector. Tap an available island to choose your route, or use Start brushing for the suggested stop. Follow either path to a chest. Later chapters add bridges between paths. A chest opens the next chapter. Use Explore other path or the chapter selector to go back for missed islands. Completed islands can be replayed.
 
-Every world has a different companion. During each brushing, the egg begins to crack in zone three and hatches in zone six. The hatch follows the timer so a missed camera reading cannot block it. The four lights below the egg show how many items you have collected in the current zone. Finish the first island to keep that world’s companion. Replays and free games also show the hatching animation.
+Each session visits all six zones. The egg cracks in zone three and hatches in zone six even if tracking drops out. The four lights below it show the items collected this zone. Finish the first stop to keep that world’s companion. Both camera and timer sessions count. Replays and free play count toward habits and pay coins without advancing the route. Leaving early gives no rewards.
 
-Gear contains 11 toothbrush designs, 10 masks, nine hatchlings and six sea friends. Two brushes and a starter mask are available immediately. Each world awards a mask at its first island and a brush at its fourth. Brushes affect the 3D guide and its static fallback. Masks appear on Finn and on the live camera when a face is detected. Equipping a friend replaces Finn on the map. Headwear and mask selection are independent in camera mode. Each profile stores its own equipment and path in the browser. The real camera target remains the colored red brush end regardless of the selected design.
+## Rewards and photos
+
+- Every completed session pays 4–9 coins. Meet the island’s collection target for 3 extra coins. Open a chest for the first time for 10 more. These are in-game coins only.
+- A new adventurer gets a themed mask on their first starting island. Other sessions have a 9% chance of a new mask while any remain. The shop sells a matching brush and mask for each world. Two brushes and the Starlight mask are free.
+- Choose Gear to equip a brush for the 3D guide, a face mask, or a companion. There are 20 brushes, 19 masks, 18 hatchlings and six sea friends. Progress shows 17 achievements, including streaks and exploration milestones.
+- After a session, choose **Take a victory photo** to open the camera. Hold up your brush, choose an owned mask and press Take photo. A three-second countdown precedes the shot. Your equipped brush also appears as a sticker. Retake, download a local PNG or close to discard. Face effects need a visible face and the local detector.
+- Existing saves keep sessions and gear. The original four islands of each world map onto the first route. Existing sessions receive six coins apiece once.
+
+## Parent controls
+
+Open **Progress → Parent dashboard** and solve a short multiplication problem. Choose a player to edit the nickname or set 20, 25 or 30 seconds per zone. The default is six 20-second zones for two minutes total. Longer options last 2½ or 3 minutes. Each saved report retains its session duration.
+
+One brush on a local calendar day keeps a streak alive. The daily goal is two brushes. The current day has until midnight to keep yesterday’s streak. Use **Edit streak** to record one or two offline brushes per day for a single date or vacation range. Clear offline removes those entries only. Corrections affect the chart, streak and habit achievements. They never create camera readings, coins, stars or map progress. Earned badges stay earned.
+
+## Adding content
+
+Append new worlds in `journey.js` without reordering existing IDs. Include the island and landmark mapping, brush palette, mask name and eye position. Add the companion and color in `magic.js` and the mask eye spacing in `camera.js`. Provide the matching WebP files under `public/` for the world and mask, plus `public/art/` for the baby and drop. Generate fallback frames with `FROM_BRUSH=<first new brush ID> node stills.mjs` against a local production build and rebuild. Run `npm test` for route, art and gear checks. Changing the number of stops or chapters per world requires migrating the stored stage IDs.
 
 ## Comparison
 
@@ -22,14 +38,14 @@ The reference is [Colgate’s US App Store description and five screenshots](htt
 | --- | --- |
 | Two-minute AR games | Live mirrored camera, brush marker and motion-triggered effects. Timer-only play also works. |
 | Guidance on where and how to brush | A moving 3D brush demonstrates outside, inside and biting surfaces on six prompted zones. The interactive guide lets you cycle through all 18 views. |
-| New levels and rewards | Collect pearls, unlock surface challenges at six stars and streak challenges at 18. All 15 companions double as face-tracked headwear. |
-| Camera costumes and photos | Choose Headwear during camera setup. Save photo asks for confirmation before downloading one PNG locally. |
-| Multiple children and a parent area | Local profiles with separate progress, a four-digit PIN gate, daily goals, missed sessions and detailed reports. |
+| New levels and rewards | Collect pearls, unlock surface challenges at six stars and streak challenges at 18. All 24 companions double as face-tracked headwear. |
+| Camera costumes and photos | Face-tracked headwear, masks and an optional post-session photo with a brush sticker. |
+| Multiple children and a parent area | Local profiles with separate progress, a multiplication question, daily goals, missed sessions and detailed reports. |
 | Identifying missed spots | The report marks intervals with low observed activity. Optional calibration compares left, front and right handle positions. Actual tooth coverage is unknown. |
 
 ## Getting started
 
-Use Node.js 22.12+ or 24 and npm. Run `npm ci` and `npm run dev`. For production, run `npm run build` and serve dist/ from an HTTPS directory with correct WebAssembly MIME types. Enable gzip or Brotli. The 3D module loads when needed. Camera mode additionally fetches the local MediaPipe runtime (about 15 MB before compression) and face model. Camera permission and Web Crypto require HTTPS or localhost. Use a top-level tab or allow camera access in the embedding frame.
+Use Node.js 22.12+ or 24 and npm. Run `npm ci` and `npm run dev`. For production, run `npm run build` and serve dist/ from an HTTPS directory with correct WebAssembly MIME types. Enable gzip or Brotli. The 3D module loads when needed. Camera mode additionally fetches the local MediaPipe runtime (about 15 MB before compression) and face model. Camera permission requires HTTPS or localhost. Use a top-level tab or allow camera access in the embedding frame.
 
 ## GitHub Pages
 
@@ -44,8 +60,8 @@ Open the HTTPS site directly and allow camera access there. The build supports b
 1. Place the device securely at face height in even light, away from water. A grown-up should supervise young children. Use the player icon to switch players, or choose Parent dashboard to add a child. Progress from the earlier version moves to Player 1 on the same browser and origin.
 2. Open 3D guide to try the demonstration. Select Start brushing for the camera or timer. Point the red cap at the camera with at least two different colored dots visible. Wait for the ring. Headwear and snapshots are optional.
 3. For position feedback, choose Calibrate positions. Hold the brush at your left teeth, front teeth and right teeth, marking each pose. Keep the device still. Samples are relative to mouth position and expire at the end of that session. Skip calibration to track motion only.
-4. Follow six prompts for 20 seconds each. A camera star requires eight seconds of detected movement during the prompt, with a matching position when calibrated. The clock continues if tracking drops out. Timer mode awards one star for each timed interval. Pause to switch from camera to timer, or leave without saving. Sound controls music, chimes and spoken prompts. Settings has separate switches for guidance and the original music. Each world has its own musical variation, played locally using Web Audio. The score softens during guidance cues. The operating system’s reduced motion setting disables decorative movement and particle effects.
-5. Open Gear and select Free play to choose unlocked games. For parents, open Progress → Parent dashboard, set the PIN, choose a profile and expand a completed session. The daily target is two completed sessions. Counts of missed sessions exclude today and days before the profile existed. The dashboard can rename players and reset individual progress.
+4. Follow six prompts for 20 seconds each by default. A camera star requires eight seconds of detected movement during the prompt, with a matching position when calibrated. The clock continues if tracking drops out. Timer mode awards one star for each timed interval. Pause to switch from camera to timer, or leave without saving. Sound controls music, chimes and spoken prompts. Settings has separate switches for guidance and the original music. Each world has its own musical variation, played locally using Web Audio. The score softens during guidance cues. The operating system’s reduced motion setting disables decorative movement and particle effects.
+5. Open Gear and select Free play to choose unlocked games. For parents, open Progress → Parent dashboard, solve the multiplication problem, choose a profile and expand a completed session. The daily target is two completed sessions. Counts of missed sessions exclude today and days before the profile existed. The dashboard can rename players and reset individual progress.
 
 ## Hands-free camera setup
 
@@ -77,11 +93,11 @@ The app samples video at about 15 Hz at a 320-pixel analysis width. tracker.js f
 
 This is a habit coach. Similar objects, head motion, glare, dim light and obscured dots can affect results. Upper versus lower jaw and surface selection follow the prompts. Brush contact, pressure and cleanliness cannot be verified. A real brush and a range of devices still need testing.
 
-Video frames and face positions stay in memory. The optional photo download is a separate file outside the app. Profile nicknames, preferences, session results and a salted PIN hash use localStorage. The PIN discourages casual access to parent controls. It does not encrypt device data or restrict profile switching. There is no account recovery, server sync or analytics. Clearing site data removes the PIN and all profiles. The coaching prompts are fixed MP3 files generated offline using Kokoro 82M v1.0 (af_heart, speed 1.02, kokoro-js 1.2.1, quantized ONNX). No speech API, microphone or runtime speech model is used. The original model is available at [Kokoro ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). In Settings, choose **Hear the coach** to sample the voice with sound and guidance enabled.
+Video frames and face positions stay in memory. The optional photo download is a separate file outside the app. Profile nicknames, preferences, rewards, offline entries and session results use localStorage. The multiplication question discourages casual access. Anyone who can solve it can use the dashboard. The previous PIN and salt are removed when migrating. There is no account recovery, server sync or analytics. Clearing site data removes all profiles. The coaching prompts are fixed MP3 files generated offline using Kokoro 82M v1.0 (af_heart, speed 1.02, kokoro-js 1.2.1, quantized ONNX). No speech API, microphone or runtime speech model is used. The original model is available at [Kokoro ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). In Settings, choose **Hear the coach** to sample the voice with sound and guidance enabled.
 
 ## Verification
 
 - `npm test` tests synthetic marker frames, position matching, challenge scoring, migration and missed sessions.
-- After building, run `npm run preview -- --port 3000` and execute `node check.mjs` and `node visual.mjs` in another terminal. Set CHROME for a Chromium path other than /usr/bin/chromium, and TEST_URL for a different server. The first check exercises the static fallback, accelerated timer, hatching, reward layouts, companion selection, music preferences, simulated camera, progress and PIN. The second checks WebGL rendering, surface views, session layout and the parent report. Run `node maps.mjs` for world navigation and gear checks and `node adventure.mjs` for an accelerated four-stop journey with reloads and equipment unlocks.
+- After building, run `npm run preview -- --port 3000` and execute `node check.mjs` and `node visual.mjs` in another terminal. Set CHROME for a Chromium path other than /usr/bin/chromium, and TEST_URL for a different server. The first check exercises the static fallback, accelerated timer, hatching, reward layouts, companion selection, music preferences, simulated camera, progress and the parent gate. The second checks WebGL rendering, surface views, session layout and the parent report. Run `node maps.mjs` for world navigation and gear checks and `node adventure.mjs` for an accelerated branching journey with parent edits, longer sessions, a simulated camera photo, downloads, shop purchases and reloads.
 - Run `node handsfree.mjs` to check audio decoding and playback, framing, countdown, cancellation and the ordinary-brush mirror with simulated video and face landmarks. Run `node lab.mjs` to test the actual renderer, both landmark modes, review and CSV downloads. Both scripts use the production build and the same CHROME and TEST_URL options.
 - To regenerate the static guide, serve the current production build on localhost port 3000, run `node stills.mjs` and rebuild.

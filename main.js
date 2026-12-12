@@ -1,3 +1,12 @@
+import {
+  award,
+  achievements,
+  clock,
+  duration,
+  daysFor,
+  dayKey,
+  streak,
+} from './habits.js'
 import '@fontsource/fredoka/latin-600.css'
 import '@fontsource/nunito/latin-800.css'
 import './style.css'
@@ -8,6 +17,8 @@ import '@fontsource/fredoka/latin-700.css'
 import './polish.css'
 import './play.css'
 import './setup.css'
+import './adventure.css'
+import { photoBooth } from './photo.js'
 import { countdown } from './readiness.js'
 import { soundtrack } from './sound.js'
 import {
@@ -31,7 +42,14 @@ import {
   trip,
   length,
   progressOf,
-  prizeAt,
+  prize,
+  completed,
+  chapters,
+  baseFor,
+  worldSize,
+  nextStage,
+  owns,
+  buy,
 } from './journey.js'
 import { collect, objectives } from './games.js'
 import { guide } from './guide.js'
@@ -82,6 +100,7 @@ const main = $('main'),
 const pages = [
   ['brush', 'Journey'],
   ['rewards', 'Gear'],
+  ['shop', 'Shop'],
   ['progress', 'Progress'],
 ]
 const key = 'brushquest-v1'
@@ -203,14 +222,73 @@ const costs = [1, 6, 12, 24, 42, 60]
 const total = () => child().history.reduce((n, h) => n + h.stars, 0)
 const friendPath = (i) =>
   i < 6 ? './friend' + i + '.webp' : './art/baby' + (i - 6) + '.webp'
+const wallet = () =>
+  `<span class="wallet">${art('drop', 10)} ${child().coins} coins</span>`
+function shop() {
+  const p = child()
+  const homeId = Math.floor(p.mapBase / worldSize)
+  main.innerHTML = `<section class="page shop"><h1>Treasure shop</h1>
+ ${wallet()}<p>Earn coins by brushing. Pick a world to see its gear.</p>
+ <select aria-label="Shop world">${worlds.map((w) => `<option value="${w.id}" ${w.id === homeId ? 'selected' : ''}>${w.name}</option>`).join('')}</select>
+ <div class="stock"></div>
+ <a class="secondary" href="#rewards">My gear ${icon(ChevronRight, 18)}</a></section>`
+  const select = $('.shop select')
+  function render() {
+    const w = worlds[+select.value]
+    const items = [masks[w.mask], brushes[w.brush]]
+    $('.shop .wallet').outerHTML = wallet()
+    $('.stock').innerHTML =
+      `<div class="shelf-head" style="background-image:linear-gradient(transparent,#081b59ab),url(${w.background})">${art('baby', w.id)}<h2>${w.name}</h2></div><div class="stock-grid">${items.map((it) => `<button class="card">${gearArt(it)}<strong>${it.name}</strong><small>${owns(p, it) ? (p[it.type] === it.id ? 'Equipped' : 'Owned') : art('drop', 10) + it.price}</small></button>`).join('')}</div>`
+    document
+      .querySelectorAll('.stock .card')
+      .forEach((b, i) => (b.onclick = () => itemDialog(items[i], render)))
+  }
+  select.onchange = render
+  render()
+}
+function itemDialog(it, refresh) {
+  const p = child(),
+    owned = owns(p, it),
+    worn = p[it.type] === it.id || gear(p, it.type) === it
+  const label = it.type === 'brush' ? 'brush' : 'mask'
+  const hint = owned
+    ? label === 'brush'
+      ? 'Use this brush in your 3D guide.'
+      : 'Wear it in the camera and your victory photos.'
+    : `${worlds[it.world].name} · ${it.price} coins`
+  popup(
+    it.name,
+    `<div class="gear-preview">${gearArt(it)}</div><p>${hint}</p>
+ ${!owned ? wallet() : ''}
+ ${
+   !owned && p.coins < it.price
+     ? `<p>${it.price - p.coins} more coins to go!</p><a class="cta" href="#brush">My journey</a>`
+     : `<button class="cta">${owned ? (worn ? (label === 'brush' ? 'Show in 3D' : 'Remove mask') : 'Equip ' + label) : 'Buy & equip'}</button>`
+ }`,
+  )
+  const ok = $('dialog button.cta')
+  if (!ok) return
+  ok.onclick = () => {
+    if (!owned && !buy(p, it)) return
+    if (!owned) award(p)
+    if (owned && worn && label === 'brush') {
+      demo()
+      return
+    }
+    p[it.type] = worn ? null : it.id
+    save()
+    chime(659, 880, 1047)
+    modal.close()
+    refresh()
+  }
+}
 const friendImg = (i) => `<img src="${friendPath(i)}" alt="${friends[i]}">`
 const friendOpen = (i, count = total()) =>
-  i < 6 ? count >= costs[i] : progressOf(child()) > (i - 6) * 4
+  i < 6 ? count >= costs[i] : completed(child()).has(baseFor(i - 6, 0))
 function rewards(tab = 'brush') {
-  const count = total(),
-    n = progressOf(child())
+  const count = total()
   main.innerHTML = `<section class="page gear-page"><h1>My gear</h1>
-    <div class="stats"><span>${icon(MapIcon)}${n} / ${length} stops</span><span>${star} ${count} stars</span></div>
+    <a href="#shop" class="wallet-link">${wallet()} Shop ${icon(ChevronRight, 17)}</a>
     <div class="surfaces">${['Brushes', 'Masks', 'Friends'].map((t, i) => `<button aria-pressed="${i === ['brush', 'mask', 'friends'].indexOf(tab)}">${t}</button>`).join('')}</div>
     <div class="grid"></div><button class="secondary levels">Free play · ${levels[level()]}</button></section>`
   document
@@ -247,76 +325,50 @@ function rewards(tab = 'brush') {
     )
     return
   }
-  const items = tab === 'brush' ? brushes : [masks[9], ...masks.slice(0, 9)]
-  const worn = gear(child(), tab)
+  const p = child()
+  const items = (
+    tab === 'brush'
+      ? [...brushes]
+      : [masks[9], ...masks.filter((m) => m.id !== 9)]
+  ).sort((a, b) => Number(owns(p, b)) - Number(owns(p, a)))
+  const worn = gear(p, tab)
   $('.grid').innerHTML = items
     .map(
       (
         it,
-      ) => `<button class="card ${it === worn ? 'worn' : n < it.at ? 'locked' : ''}" aria-pressed="${it === worn}">
-    ${gearArt(it)}<strong>${it.name}</strong><small>${n < it.at ? icon(Lock, 15) + ' Stop ' + it.at : it === worn ? icon(Check, 16) + 'Equipped' : 'Try on'}</small></button>`,
+      ) => `<button class="card ${it === worn ? 'worn' : owns(p, it) ? '' : 'unowned'}" aria-pressed="${it === worn}">
+   ${gearArt(it)}<strong>${it.name}</strong><small>${it === worn ? icon(Check, 16) + 'Equipped' : owns(p, it) ? 'Try on' : art('drop', 10) + it.price}</small></button>`,
     )
     .join('')
-  document.querySelectorAll('.card').forEach(
-    (el, i) =>
-      (el.onclick = () => {
-        const it = items[i],
-          open = n >= it.at,
-          isBrush = tab === 'brush',
-          active = it === worn
-        const hint = open
-          ? isBrush
-            ? 'Use this toothbrush in the 3D guide and brushing games.'
-            : 'Wear this mask in the camera and in your photos.'
-          : 'Finish ' +
-            trip(it.at - 1).title +
-            ' in ' +
-            trip(it.at - 1).world.name +
-            ' to unlock this ' +
-            tab +
-            '.'
-        popup(
-          it.name,
-          `<div class="gear-preview">${gearArt(it)}</div><p>${hint}</p>${open ? '<button class="cta">' + (active ? (isBrush ? 'Show in 3D' : 'Remove mask') : 'Equip ' + tab) + '</button>' : '<a class="cta" href="#brush">My journey</a>'}`,
-        )
-        if (open)
-          $('dialog .cta').onclick = () => {
-            if (active && isBrush) {
-              demo()
-              return
-            }
-            child()[tab] = active ? null : it.id
-            save()
-            chime(560, 850)
-            modal.close()
-            rewards(tab)
-          }
-      }),
-  )
+  document
+    .querySelectorAll('.card')
+    .forEach(
+      (button, i) =>
+        (button.onclick = () => itemDialog(items[i], () => rewards(tab))),
+    )
 }
-const dateKey = (d) => new Date(d).toDateString()
 function progress() {
-  const days = new Map()
-  child().history.forEach((h) =>
-    days.set(dateKey(h.date), (days.get(dateKey(h.date)) || 0) + 1),
-  )
+  const p = child(),
+    days = daysFor(p),
+    badges = achievements(p),
+    n = progressOf(p)
   const day = (offset) => {
-    let d = new Date()
+    const d = new Date()
     d.setDate(d.getDate() - offset)
     return d
   }
-  let streak = 0,
-    start = days.has(dateKey(day(0))) ? 0 : 1
-  while (days.has(dateKey(day(streak + start)))) streak++
   main.innerHTML = `<section class="page"><h1>My progress</h1><button class="secondary parents">Parent dashboard</button>
-    <div class="stats"><span>${icon(Flame)}${streak} day streak</span><span>${star}${total()} stars</span></div>
-    <article class="log"><h3>My journey</h3><p>${progressOf(child())} of ${length} stops complete</p><progress max="${length}" value="${progressOf(child())}"></progress><a href="#brush" class="secondary">${progressOf(child()) === length ? 'Revisit a world' : trip(progressOf(child())).title} ${icon(ChevronRight, 18)}</a></article>
+    <div class="stats"><span>${icon(Flame)}${streak(p)} day streak</span><span>${star}${total()} stars</span></div>
     <article><h3>Last 7 days</h3><p>Brush twice a day to fill both bubbles.</p><div class="days">
     ${Array.from({ length: 7 }, (_, i) => {
       const d = day(6 - i),
-        n = days.get(dateKey(d)) || 0
-      return `<div>${i === 6 ? 'Today' : d.toLocaleDateString('en', { weekday: 'short' })}<b>${n ? icon(Check, 18) : ''}</b><b>${n > 1 ? icon(Check, 18) : ''}</b></div>`
+        count = days.get(dayKey(d)) || 0
+      return `<div>${i === 6 ? 'Today' : d.toLocaleDateString('en', { weekday: 'short' })}<b>${count ? icon(Check, 18) : ''}</b><b>${count > 1 ? icon(Check, 18) : ''}</b></div>`
     }).join('')}</div></article>
+    <article class="log"><h3>My journey</h3><p>${n} of ${length} stops complete</p><progress max="${length}" value="${n}"></progress><a href="#brush" class="secondary">Explore the map ${icon(ChevronRight, 18)}</a></article>
+    <article class="badges"><h3>Achievements · ${badges.filter((a) => a.earned).length}/${badges.length}</h3>
+    ${badges.map((a, i) => `<div class="badge ${a.earned ? 'earned' : ''}" ${i >= 5 ? 'hidden' : ''}>${art('drop', a.id)}<div><strong>${a.name}</strong><small>${a.detail}</small></div>${a.earned ? icon(Check, 22) : '<span>' + a.value + '/' + a.goal + '</span>'}</div>`).join('')}
+    <button class="link" id="more">Show all achievements</button></article>
     <article><h3>Recent sessions</h3>${
       child().history.length
         ? child()
@@ -324,11 +376,15 @@ function progress() {
             .reverse()
             .map(
               (h) =>
-                `<div class="row">${icon(h.camera ? Video : Timer, 20)} ${new Date(h.date).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}<span>2 min · ${h.stars} ${star}</span></div>`,
+                `<div class="row">${icon(h.camera ? Video : Timer, 20)} ${new Date(h.date).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}<span>${clock(6 * duration(h))} · ${h.stars} ${star}</span></div>`,
             )
             .join('')
         : '<p>Finish your first brush to see it here!</p><a class="secondary" href="#brush">Let’s brush</a>'
     }</article></section>`
+  $('#more').onclick = () => {
+    document.querySelectorAll('.badge').forEach((b) => (b.hidden = false))
+    $('#more').remove()
+  }
   $('.parents').onclick = gate
 }
 function selectLevel() {
@@ -373,7 +429,7 @@ function demo() {
   function refresh() {
     $('.demo-nav strong').textContent = zones[zone]
     $('#hint').textContent = tips[surface]
-    document.querySelectorAll('.surfaces button').forEach((b, i) => {
+    document.querySelectorAll('dialog .surfaces button').forEach((b, i) => {
       b.setAttribute('aria-pressed', i === surface)
       b.onclick = () => {
         surface = i
@@ -409,6 +465,7 @@ let mission
 function home() {
   mapScreen({
     player: child(),
+    save,
     icon,
     main,
     modal,
@@ -421,10 +478,10 @@ function home() {
       popup(
         'How to play',
         `<ol class="tutorial">
-          <li>${art('ui', 0)}<div><strong>Pick your island</strong>Visit one each time you brush, morning and night.</div></li>
-          <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Show the camera your brush’s colored dots or use the timer. Brush gently for two minutes.</div></li>
+          <li>${art('ui', 0)}<div><strong>Pick your island</strong>Choose a world and follow either path to the chest.</div></li>
+          <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Show the camera your brush’s colored dots or use the timer. Brush gently for ${clock(6 * duration(child()))}.</div></li>
           <li><img src="./prop5.webp" alt=""><div><strong>Light up six stars</strong>Move for eight seconds in each zone or finish the zone with the timer.</div></li>
-          <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Finish the first island to earn a friend and a mask. Finish all four for a new brush!</div></li>
+          <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Hatch a friend at stop one. Spend your coins in the shop!</div></li>
         </ol><button class="cta">Got it!</button>`,
       )
       $('dialog .cta').onclick = () => modal.close()
@@ -435,13 +492,13 @@ function chooseMode(stage) {
   mission = stage === null ? null : trip(stage)
   const game = mission?.game ?? level()
   const id = mission?.world.id ?? 5
-  const replay = mission && mission.stage < progressOf(child())
+  const replay = mission && completed(child()).has(mission.stage)
   chime(490, 660)
   popup(
     mission?.title || levels[game],
     `<div class="postcard" style="--vista:url(${new URL(worlds[id].background, document.baseURI).href})">${art('baby', id)}${sparks(8)}</div>
-    <div class="level-meta">${mission ? mission.world.name + ' · ' + (replay ? 'Replay' : 'Stop ' + (mission.stop + 1)) : 'Free play'} · 2 min</div>
-    <p>${mission ? (mission.stop === 0 && !replay ? 'Help ' + companions[id] + ' hatch! ' : '') + (mission.finale ? 'Try all three challenges to open the treasure chest.' : ['Brush gently to gather ' + mission.world.item + '.', 'Brush all three surfaces for a bonus.', 'Keep brushing steadily to build a streak.'][game]) : objectives[game]}</p>
+    <div class="level-meta">${mission ? mission.world.name + ' · ' + (replay ? 'Replay' : 'Ch. ' + (mission.chapter + 1)) : 'Free play'} · ${clock(6 * duration(child()))}</div>
+    <p>${mission ? (mission.finale && !replay ? 'Open the chest for 10 bonus coins! ' : mission.stop === 0 && !mission.chapter && !replay ? 'Help ' + companions[id] + ' hatch! ' : chapters[mission.chapter][3] + ' ') + 'Collect ' + mission.target + ' ' + mission.world.item + ' for 3 extra coins.' : objectives[game]}</p>
     <button class="cta">${icon(Video)}Use camera</button><button class="secondary">${icon(Timer)}Timer only</button>
     <small>Line up for a 3-second countdown. Video stays on your device.</small>`,
   )
@@ -470,10 +527,10 @@ function route() {
   $('nav').innerHTML = pages
     .map(
       ([id, name], i) =>
-        `<a href="#${id}" ${id === page ? 'aria-current="page"' : ''}>${art('ui', i)}${name}</a>`,
+        `<a href="#${id}" ${id === page ? 'aria-current="page"' : ''}>${id === 'shop' ? art('drop', 10) : art('ui', id === 'progress' ? 2 : i)}${name}</a>`,
     )
     .join('')
-  ;({ brush: home, rewards, progress })[page]()
+  ;({ brush: home, rewards, shop, progress })[page]()
   window.scrollTo(0, 0)
 }
 
@@ -563,7 +620,7 @@ async function setup() {
             .join('') +
           '</div>',
       )
-      const maskOptions = masks.filter((m) => m.at <= progressOf(child()))
+      const maskOptions = masks.filter((m) => owns(child(), m))
       modal.insertAdjacentHTML(
         'beforeend',
         '<h3>Masks</h3><div class="closet masks"><button class="secondary">Off</button>' +
@@ -781,6 +838,7 @@ function begin(tracking) {
   enter()
   session = {
     elapsed: 0,
+    zoneMs: duration(child()) * 1000,
     last: performance.now(),
     zone: -1,
     paused: false,
@@ -798,7 +856,7 @@ function begin(tracking) {
   main.insertAdjacentHTML(
     'beforeend',
     `<section class="game">
-    <div class="readout"><span>${icon(Timer)}<span id="time">2:00</span></span><span id="mode">${tracking ? 'Camera' : 'Timer only'}</span><span>${star}<span id="points">0 / 6</span></span></div>
+    <div class="readout"><span>${icon(Timer)}<span id="time">${clock(6 * duration(child()))}</span></span><span id="mode">${tracking ? 'Camera' : 'Timer only'}</span><span>${star}<span id="points">0 / 6</span></span></div>
     <div class="segments">${'<div><b></b></div>'.repeat(6)}</div>
     <div class="target"><div class="teeth" aria-hidden="true">${[0, 1, 2, 5, 4, 3].map((z) => '<div data-zone="' + z + '"><i></i><i></i><i></i></div>').join('')}</div><h2 id="zone"></h2></div><p id="tip"></p>
     <div class="scene"><div class="model"></div></div>
@@ -871,7 +929,7 @@ function pause() {
     modal.close()
     s.last = performance.now()
     s.paused = false
-    speak(promptKey(s.zone, s.phase, Math.floor(s.elapsed / 20000)))
+    speak(promptKey(s.zone, s.phase, Math.floor(s.elapsed / s.zoneMs)))
     if (!lock || lock.released) wake()
   }
   $('dialog .cta').onclick = resume
@@ -899,13 +957,13 @@ function tick() {
   s.last = now
   s.elapsed += dt
   music.score(s.elapsed, s.world)
-  const step = Math.floor(s.elapsed / 20000),
+  const step = Math.floor(s.elapsed / s.zoneMs),
     zone = mission?.order[step] ?? step,
-    within = s.elapsed % 20000
+    within = s.elapsed % s.zoneMs
   if (s.zone !== zone) {
     if (s.zone >= 0) {
       $('.segments').children[step - 1].firstChild.style.width = '100%'
-      if (!s.tracking) s.activity[s.zone] = 20000
+      if (!s.tracking) s.activity[s.zone] = s.zoneMs
     }
     if (zone >= 6) {
       finish()
@@ -928,19 +986,23 @@ function tick() {
       el.classList.toggle('active', index === zone)
       el.classList.toggle('earned', s.activity[index] >= 8000)
     })
-    if (mission?.finale) s.game = (step + mission.world.id) % 3
+    if (mission) s.game = mission.games[step]
     if (step === 5) chime(523, 659, 784, 1047)
     else if (step > 0) chime(600, 820)
     speak('zone' + zone)
   }
-  const left = Math.ceil((120000 - s.elapsed) / 1000)
+  const left = Math.ceil((6 * s.zoneMs - s.elapsed) / 1000)
   setText(
     '#time',
     Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'),
   )
-  $('.segments').children[step].firstChild.style.width = within / 200 + '%'
-  const tip = within < 8000 ? 0 : within < 15000 ? 1 : 2
-  setText('#tip', tips[tip] + ' · ' + Math.ceil((20000 - within) / 1000) + 's')
+  $('.segments').children[step].firstChild.style.width =
+    (within * 100) / s.zoneMs + '%'
+  const tip = within < s.zoneMs * 0.4 ? 0 : within < s.zoneMs * 0.75 ? 1 : 2
+  setText(
+    '#tip',
+    tips[tip] + ' · ' + Math.ceil((s.zoneMs - within) / 1000) + 's',
+  )
   if (s.phase !== tip) {
     s.phase = tip
     if (tip > 0) speak(promptKey(zone, tip, step))
@@ -962,8 +1024,8 @@ function tick() {
     s,
     zone,
     tip,
-    within,
-    dt,
+    (within * 20000) / s.zoneMs,
+    dt * (s.tracking ? 1 : 20000 / s.zoneMs),
     !s.tracking || (cam.moving && aligned),
   )
   s.fraction = s.loot / 4
@@ -980,13 +1042,23 @@ function tick() {
     $('.charges')
       .querySelectorAll('i')
       .forEach((el, i) => el.classList.toggle('lit', s.loot > i))
-    $('.collect output').textContent = s.collected + ' / 24'
+    $('.collect output').textContent =
+      s.collected +
+      ' / ' +
+      (mission && s.collected < mission.target ? mission.target : 24)
+    if (caught && mission && s.collected >= mission.target && !s.bonus) {
+      s.bonus = true
+      $('.collect').classList.add('bonus')
+      chime(784, 988, 1175)
+    }
   }
   setText(
     '.collect span',
-    mission?.finale
-      ? ['Steady strokes', 'All surfaces', 'Keep a streak'][s.game]
-      : mission?.title || levels[level()],
+    mission
+      ? s.bonus && s.collected === mission.target
+        ? 'Bonus earned!'
+        : ['Steady strokes', 'All surfaces', 'Keep a streak'][s.game]
+      : levels[level()],
   )
   setText('#points', s.activity.filter((n) => n >= 8000).length + ' / 6')
   setText(
@@ -994,7 +1066,9 @@ function tick() {
     !s.tracking
       ? cam
         ? 'Timed · Zone ' + (step + 1) + ' of 6'
-        : `Zone ${step + 1} of 6 · ${['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step]}`
+        : mission?.chapter
+          ? `${chapters[mission.chapter][1]} · ${step + 1}/6 ${chapters[mission.chapter][2]}`
+          : `Zone ${step + 1} of 6 · ${['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step]}`
       : !cam.visible
         ? 'Show the colored dots to Finn'
         : !aligned
@@ -1011,14 +1085,27 @@ function tick() {
   )
 }
 function finish() {
-  const world = session.world
+  const p = child(),
+    m = mission,
+    world = session.world,
+    seconds = session.zoneMs / 1000
   const stars = session.activity.filter((n) => n >= 8000).length
   const old = total(),
     collected = session.collected
-  const before = progressOf(child())
-  child().history.push({
+  const advanced = !!m && !completed(p).has(m.stage)
+  const first = advanced && !m.chapter && !m.stop,
+    finale = advanced && m.finale
+  const reward = prize(p, worlds[world], first, finale)
+  const bonus = session.bonus ? 3 : 0
+  p.coins += bonus
+  const coins = reward.coins + bonus,
+    gift = reward.gift
+  p.history.push({
     date: Date.now(),
     stars,
+    seconds,
+    coins,
+    gift: gift?.id,
     camera: !!session.motion,
     mirroredTimer: session.mirroredTimer,
     motion: session.motion,
@@ -1026,44 +1113,55 @@ function finish() {
     calibrated: anchors.length === 3,
     level: session.game,
     collected,
-    stage: mission?.stage ?? null,
+    stage: m?.stage ?? null,
   })
-  const n = progressOf(child()),
-    advanced = n > before
-  const reward = advanced && prizeAt(n)
-  const first = advanced && n % 4 === 1
+  const chapterBase = m ? baseFor(world, m.chapter) : null
+  const sideRoute = finale && nextStage(completed(p), chapterBase) != null
+  const newChapter = finale && m.chapter + 1 < chapters.length
+  if (advanced) {
+    p.lastStop = m.stage
+    const ch = m.chapter + Number(newChapter)
+    p.mapBase = baseFor(world, ch)
+    p.routes[world] = ch
+  }
+  const badges = award(p)
   const prizes = costs.flatMap((v, i) => (old < v && total() >= v ? [i] : []))
   save()
   cleanup()
   chime(523, 659, 784, 1046)
-  const complete = advanced && n % 4 === 0
-  const message = complete
-    ? n === length
+  const message =
+    progressOf(p) === length
       ? 'All worlds complete!'
-      : worlds[n / 4].name + ' unlocked!'
-    : advanced
-      ? 'Next stop · ' + trip(n).title
-      : 'See you next brush!'
+      : newChapter
+        ? 'New chapter · ' + chapters[m.chapter + 1][0]
+        : badges.length
+          ? 'Badge earned · ' +
+            badges[0].name +
+            (badges.length > 1 ? ' +' + (badges.length - 1) : '')
+          : streak(p) + ' day streak!'
   document.body.classList.add('show-finish')
   window.scrollTo(0, 0)
   main.innerHTML = `<section class="page finish">
    ${sparks(18)}
-   <h1>${complete ? 'World complete!' : 'Well done!'}</h1>
+   <h1>${finale ? 'Chest opened!' : 'Well done!'}</h1>
    <div class="stars">${Array.from({ length: 6 }, (_, i) => `<img style="--i:${i}" class="${i < stars ? 'earned' : ''}" src="./prop5.webp" alt="">`).join('')}</div>
-   <p>2 minutes · ${stars} of 6 stars · ${collected} ${mission?.world.item || ['pearls', 'gems', 'stars'][level()]}</p>
+   <p>${clock(6 * seconds)} · ${stars} of 6 stars · ${collected} ${m?.world.item || ['pearls', 'gems', 'stars'][level()]}</p>
    <div class="showcase">
     <div class="rays"></div>
-    ${reward ? '<img src="./art/sky4.webp" class="open-chest" alt=""><div class="loot">' + gearArt(reward) + '</div>' : art('baby', world)}
+    ${gift ? '<img src="./art/sky4.webp" class="open-chest" alt=""><div class="loot">' + gearArt(gift) + '</div>' : art('baby', world)}
    </div>
-   ${reward ? '<button class="secondary equip">Equip ' + reward.name + ' ' + reward.type + '</button>' : ''}
+   <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${bonus || finale ? ' · includes ' + (bonus + (finale ? 10 : 0)) + ' bonus' : ''} ${icon(ChevronRight, 18)}</a>
+   ${gift ? '<button class="secondary equip">Equip ' + gift.name + ' mask</button>' : ''}
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
-   <h3>${message}</h3>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
-   <button class="cta">Back to path ${icon(ChevronRight)}</button><a class="link" href="#rewards">My gear</a></section>`
+   <a class="achievement" href="#progress">${message}</a>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
+   <button id="victory" class="secondary">${icon(Camera, 20)} Take a victory photo</button>
+   <button class="cta">${newChapter ? 'Next chapter' : 'Back to path'} ${icon(ChevronRight)}</button>
+   <div class="finish-links">${newChapter && sideRoute ? '<button class="link" id="other-path">Explore other path</button>' : ''}<a class="link" href="#rewards">My gear</a></div></section>`
   burst(innerWidth / 2, innerHeight * 0.4, 54, true)
-  speak(complete ? 'win' : 'done')
-  if (reward)
+  speak(finale ? 'win' : 'done')
+  if (gift)
     $('.equip').onclick = () => {
-      child()[reward.type] = reward.id
+      p.mask = gift.id
       save()
       chime(730, 990)
       $('.equip').textContent = 'Equipped ✓'
@@ -1071,18 +1169,22 @@ function finish() {
       bounce($('.showcase'))
       burst(innerWidth / 2, innerHeight * 0.4, 18)
     }
+  $('#victory').onclick = () =>
+    photoBooth({ player: p, gift, modal, popup, friendPath, chime })
   $('.finish .cta').onclick = () => {
     if (advanced) document.body.classList.add('advanced')
-    route()
+    if (location.hash === '#brush' || !location.hash) route()
+    else location.hash = '#brush'
   }
-  if (location.hash === '#rewards') {
-    $('.finish a').onclick = route
-    $('.finish .cta').onclick = () => {
-      location.hash = '#brush'
+  if ($('#other-path'))
+    $('#other-path').onclick = () => {
+      p.routes[world] = m.chapter
+      p.mapBase = chapterBase
+      save()
+      route()
     }
-  }
-  const currentPage = $('nav a[aria-current]')
-  if (currentPage.hash === location.hash) currentPage.onclick = route
+  for (const a of document.querySelectorAll('nav a,.finish a,.brand'))
+    if (a.hash === location.hash) a.onclick = route
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()

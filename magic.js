@@ -8,6 +8,15 @@ export const companions = [
   'Dune',
   'Cosmo',
   'Petal',
+  'Chomp',
+  'Skipper',
+  'Twinkle',
+  'Tick',
+  'Puddle',
+  'Sol',
+  'Toot',
+  'Clover',
+  'Flash',
 ]
 export const tones = [
   '#2bdfff',
@@ -19,6 +28,15 @@ export const tones = [
   '#ffd45c',
   '#d490ff',
   '#ffb2d5',
+  '#68efa8',
+  '#ffab4b',
+  '#cb91ff',
+  '#ffca58',
+  '#80ffd9',
+  '#ffdd62',
+  '#ff7799',
+  '#ffa960',
+  '#aa94ff',
 ]
 export const reduced = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
