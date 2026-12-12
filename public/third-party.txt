@@ -26890,3 +26890,8 @@ END LICENSE FROM lib/dictBuilder/divsufsort.c
 END LICENSE_DIVSUFSORT
 
 =================
+
+MediaPipe Hand Landmarker (float16, version 1)
+Copyright Google LLC. Distributed with the MediaPipe Apache License 2.0 above.
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+SHA-256 fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1

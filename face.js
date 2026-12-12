@@ -1,4 +1,4 @@
-import { FaceDetector } from '@mediapipe/tasks-vision'
+import { FaceDetector, HandLandmarker } from '@mediapipe/tasks-vision'
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 
@@ -35,6 +35,30 @@ export async function faceDetector() {
     },
     close() {
       detector.close()
+    },
+  }
+}
+
+export async function handDetector() {
+  const model = await HandLandmarker.createFromOptions(
+    { wasmLoaderPath, wasmBinaryPath },
+    {
+      baseOptions: { modelAssetPath: './hand.task' },
+      runningMode: 'VIDEO',
+      numHands: 1,
+    },
+  )
+  return {
+    read(canvas, time) {
+      const points = model.detectForVideo(canvas, time).landmarks[0]
+      if (!points) return null
+      return {
+        x: ((points[4].x + points[6].x + points[9].x) * canvas.width) / 3,
+        y: ((points[4].y + points[6].y + points[9].y) * canvas.height) / 3,
+      }
+    },
+    close() {
+      model.close()
     },
   }
 }

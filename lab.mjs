@@ -17,6 +17,10 @@ try {
   await p.click('#settings')
   await p.click('#lab')
   await p.waitForSelector('.results strong')
+  if (process.env.SEED) {
+    await p.fill('.lab input[type=number]', process.env.SEED)
+    await p.press('.lab input[type=number]', 'Tab')
+  }
   await p.screenshot({ path: '/tmp/sim.jpg' })
   await p.click('#batch')
   await p.waitForSelector('#csv:enabled', { timeout: 80000 })

@@ -1,3 +1,4 @@
+import { trainer } from './calibration.js'
 import {
   award,
   achievements,
@@ -18,6 +19,7 @@ import './polish.css'
 import './play.css'
 import './setup.css'
 import './adventure.css'
+import './scan.css'
 import { photoBooth } from './photo.js'
 import { countdown } from './readiness.js'
 import { soundtrack } from './sound.js'
@@ -172,7 +174,7 @@ function settings() {
     <label>Spoken guidance<input type="checkbox" ${data.voice ? 'checked' : ''}></label>
     <button class="secondary" id="sample">${icon(Volume2, 18)} Hear the coach</button>
     <label>Adventure music<input id="music" type="checkbox" ${data.music !== false ? 'checked' : ''}></label>
-    <h3>Privacy</h3><p>Video stays in this tab. A photo is saved only when you choose Download photo. Brushing history and rewards stay on this device.</p>
+    <h3>Privacy</h3><p>Video stays in this tab. My brush saves colors, widths and optional grip angles on this device. A photo is saved only when you choose Download photo. Brushing history and rewards stay on this device.</p>
     <button class="secondary parents">${icon(Users, 19)} Parent dashboard</button>
     <button class="link" id="lab">Tracking lab</button>`,
   )
@@ -479,7 +481,7 @@ function home() {
         'How to play',
         `<ol class="tutorial">
           <li>${art('ui', 0)}<div><strong>Pick your island</strong>Choose a world and follow either path to the chest.</div></li>
-          <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Show the camera your brush’s colored dots or use the timer. Brush gently for ${clock(6 * duration(child()))}.</div></li>
+          <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Choose Dotted brush, scan an ordinary brush with My brush, or use Timed. Brush gently for ${clock(6 * duration(child()))}.</div></li>
           <li><img src="./prop5.webp" alt=""><div><strong>Light up six stars</strong>Move for eight seconds in each zone or finish the zone with the timer.</div></li>
           <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Hatch a friend at stop one. Spend your coins in the shop!</div></li>
         </ol><button class="cta">Got it!</button>`,
@@ -500,7 +502,7 @@ function chooseMode(stage) {
     <div class="level-meta">${mission ? mission.world.name + ' · ' + (replay ? 'Replay' : 'Ch. ' + (mission.chapter + 1)) : 'Free play'} · ${clock(6 * duration(child()))}</div>
     <p>${mission ? (mission.finale && !replay ? 'Open the chest for 10 bonus coins! ' : mission.stop === 0 && !mission.chapter && !replay ? 'Help ' + companions[id] + ' hatch! ' : chapters[mission.chapter][3] + ' ') + 'Collect ' + mission.target + ' ' + mission.world.item + ' for 3 extra coins.' : objectives[game]}</p>
     <button class="cta">${icon(Video)}Use camera</button><button class="secondary">${icon(Timer)}Timer only</button>
-    <small>Line up for a 3-second countdown. Video stays on your device.</small>`,
+    <small>For an ordinary toothbrush, choose My brush in camera setup. Video stays on your device.</small>`,
   )
   modal.className = 'launch'
   $('dialog .cta').onclick = () => {
@@ -576,7 +578,7 @@ async function setup() {
     `<section class="setup">
     <h2>Ready to brush?</h2>
     <p id="instruction">Fit your face in the oval and show the dotted end.</p>
-    <div class="pick-brush" hidden><button aria-pressed="true">Dotted brush</button><button aria-pressed="false">Any brush · timed</button></div>
+    <div class="pick-brush" hidden><button aria-pressed="true">Dotted brush</button><button aria-pressed="false" id="plain">My brush</button><button aria-pressed="false">Timed</button></div>
     <div class="mirror"><video muted playsinline></video><b class="ring" hidden></b><div class="aim" aria-hidden="true"></div><div class="count" role="status" hidden></div></div>
     <div id="status">Waiting for camera permission…</div>
     <button class="cta" disabled>${icon(Play)}Start now</button>
@@ -660,6 +662,7 @@ async function setup() {
     }
     let calibrating = false,
       timed = false,
+      plain = false,
       auto = data.autoStart !== false,
       warning = ''
     const next = countdown()
@@ -670,27 +673,34 @@ async function setup() {
       count.hidden = true
       count.textContent = ''
     }
-    document.querySelectorAll('.pick-brush button').forEach((button, i) => {
-      button.onclick = () => {
-        if (timed === !!i) return
-        reset()
-        music.hush()
-        timed = !!i
-        current.timed = timed
-        anchors = []
-        warning = ''
-        calibrating = false
-        $('#calibrate').hidden = timed
-        $('#calibrate').textContent = 'Calibrate positions'
-        $('#instruction').textContent = timed
-          ? 'Center your face. Stars follow the timer.'
-          : 'Fit your face in the oval and show the dotted end.'
-        document
-          .querySelectorAll('.pick-brush button')
-          .forEach((b) => b.setAttribute('aria-pressed', b === button))
-        update()
-      }
+    const scan = trainer({
+      camera: current,
+      player: child(),
+      save,
+      reset,
+      popup,
+      chime,
     })
+    const modes = [...document.querySelectorAll('.pick-brush button')]
+    function selectCamera(i) {
+      reset()
+      music.hush()
+      plain = i === 1
+      timed = i !== 0
+      current.timed = timed
+      anchors = []
+      warning = ''
+      calibrating = false
+      $('#calibrate').hidden = timed
+      $('#calibrate').textContent = 'Calibrate positions'
+      $('#instruction').textContent = timed
+        ? 'Any toothbrush · Stars follow the timer.'
+        : 'Fit your face in the oval and show the dotted end.'
+      modes.forEach((b, index) => b.setAttribute('aria-pressed', i === index))
+      scan.set(plain ? (scan.saved() ? 'ready' : 'intro') : 'off')
+      update()
+    }
+    modes.forEach((b, i) => (b.onclick = () => selectCamera(i)))
     $('#vision').innerHTML =
       '<button id="auto" aria-pressed="true">Auto-start on</button>'
     function showAuto() {
@@ -721,9 +731,14 @@ async function setup() {
       $('#calibrate').textContent = 'Calibrate positions'
     }
     $('.setup .cta').onclick = () => {
+      if (scan.learning) {
+        scan.click()
+        return
+      }
+      if (plain && cam.observation?.angle == null) return
       if (!calibrating) {
         if (anchors.length !== 3) anchors = []
-        begin(!timed)
+        begin(!timed, plain)
         return
       }
       if (!cam.offset) return
@@ -743,6 +758,7 @@ async function setup() {
       const faceHint = cam.framing
       aim.classList.toggle('aligned', !faceHint)
       $('#calibrate').disabled = $('#dress').disabled = cam.effects !== 'ready'
+      if (scan.update()) return
       if (calibrating && cam.effects === 'unavailable') {
         calibrating = false
         anchors = []
@@ -768,14 +784,15 @@ async function setup() {
         prompted = true
         if (!cam.visible) speak('ready')
       }
-      const available =
-        timed || (anchors.length === 3 ? !!cam.offset : cam.visible)
+      const available = plain
+        ? cam.observation?.angle != null
+        : timed || (anchors.length === 3 ? !!cam.offset : cam.visible)
       const n = next(
         performance.now(),
         auto && !document.hidden && !modal.open && available && cam.ready,
       )
       if (n === 0) {
-        begin(!timed)
+        begin(!timed, plain)
         return
       }
       if (n !== null && count.textContent !== String(n)) {
@@ -790,12 +807,16 @@ async function setup() {
       $('.setup .cta').disabled = !available
       const hint =
         cam.effects === 'unavailable'
-          ? 'Face guide unavailable · Start manually'
+          ? plain
+            ? 'Face guide unavailable · Choose Timed'
+            : 'Face guide unavailable · Start manually'
           : cam.effects === 'loading'
             ? 'Getting the face guide ready…'
             : faceHint ||
               (!available
-                ? 'Show the dots on the bottom of your brush'
+                ? plain
+                  ? 'Show the handle beside your mouth'
+                  : 'Show the dots on the bottom of your brush'
                 : !auto
                   ? 'Ready when you are!'
                   : n
@@ -803,9 +824,14 @@ async function setup() {
                     : cam.ready
                       ? 'Hold steady…'
                       : 'Bring the brush near your mouth')
-      setText('#status', hint)
+      setText(
+        '#status',
+        plain && available && !faceHint && !n
+          ? 'Brush found · ' + (auto ? 'Hold steady' : 'Ready when you are')
+          : hint,
+      )
     }
-    update()
+    selectCamera(scan.saved() ? 1 : 0)
     timer = setInterval(update, 100)
   } catch (e) {
     if (current !== cam) return
@@ -830,7 +856,7 @@ const tips = [
   'Brush the inside',
   'Brush the biting edges',
 ]
-function begin(tracking) {
+function begin(tracking, plain = false) {
   clearInterval(timer)
   const mirror = $('.mirror')
   mirror?.querySelector('.aim')?.remove()
@@ -843,6 +869,8 @@ function begin(tracking) {
     zone: -1,
     paused: false,
     tracking,
+    plain,
+    observed: plain ? { visible: 0, moving: 0 } : null,
     mirroredTimer: !!mirror && !tracking,
     activity: Array(6).fill(0),
     motion: tracking ? Array(6).fill(0) : null,
@@ -856,7 +884,7 @@ function begin(tracking) {
   main.insertAdjacentHTML(
     'beforeend',
     `<section class="game">
-    <div class="readout"><span>${icon(Timer)}<span id="time">${clock(6 * duration(child()))}</span></span><span id="mode">${tracking ? 'Camera' : 'Timer only'}</span><span>${star}<span id="points">0 / 6</span></span></div>
+    <div class="readout"><span>${icon(Timer)}<span id="time">${clock(6 * duration(child()))}</span></span><span id="mode">${plain ? 'My brush · Timed' : tracking ? 'Camera' : 'Timer only'}</span><span>${star}<span id="points">0 / 6</span></span></div>
     <div class="segments">${'<div><b></b></div>'.repeat(6)}</div>
     <div class="target"><div class="teeth" aria-hidden="true">${[0, 1, 2, 5, 4, 3].map((z) => '<div data-zone="' + z + '"><i></i><i></i><i></i></div>').join('')}</div><h2 id="zone"></h2></div><p id="tip"></p>
     <div class="scene"><div class="model"></div></div>
@@ -939,6 +967,7 @@ function pause() {
       cam.close()
       cam = null
       s.tracking = false
+      s.plain = false
       $('.live-view').remove()
       $('.framing').remove()
       $('#mode').textContent = 'Timer only'
@@ -948,6 +977,14 @@ function pause() {
 function setText(selector, text) {
   const node = $(selector)
   if (node.textContent !== text) node.textContent = text
+}
+function plainHint(reading, zone) {
+  if (reading?.angle == null) return 'Timed · Keep the handle in view'
+  if (reading.side != null && reading.side !== [0, 1, 2, 2, 1, 0][zone])
+    return 'Follow the guide · ' + zones[zone]
+  return reading.moving
+    ? 'Great moves! · Timed'
+    : 'Brush found · Gentle circles'
 }
 function tick() {
   const s = session
@@ -1007,6 +1044,11 @@ function tick() {
     s.phase = tip
     if (tip > 0) speak(promptKey(zone, tip, step))
   }
+  const reading = s.plain ? cam.observation : null
+  if (reading?.angle != null) {
+    s.observed.visible += dt
+    if (reading.moving) s.observed.moving += dt
+  }
   const aligned = !s.tracking || matches(cam.offset, anchors, zone)
   s.moving = !s.tracking || (cam.moving && aligned)
   if (s.tracking) $('.ring').classList.toggle('moving', cam.moving && aligned)
@@ -1063,25 +1105,27 @@ function tick() {
   setText('#points', s.activity.filter((n) => n >= 8000).length + ' / 6')
   setText(
     '#status',
-    !s.tracking
-      ? cam
-        ? 'Timed · Zone ' + (step + 1) + ' of 6'
-        : mission?.chapter
-          ? `${chapters[mission.chapter][1]} · ${step + 1}/6 ${chapters[mission.chapter][2]}`
-          : `Zone ${step + 1} of 6 · ${['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step]}`
-      : !cam.visible
-        ? 'Show the colored dots to Finn'
-        : !aligned
-          ? cam.hasFace
-            ? 'Try the ' + zones[zone].toLowerCase()
-            : 'Keep your face in view'
-          : !cam.moving
-            ? 'Brush in gentle circles'
-            : s.activity[zone] >= 8000
-              ? 'Star earned! Keep going!'
-              : 'Great moves! ' +
-                Math.ceil((8000 - s.activity[zone]) / 1000) +
-                's to a star',
+    s.plain
+      ? plainHint(reading, zone)
+      : !s.tracking
+        ? cam
+          ? 'Timed · Zone ' + (step + 1) + ' of 6'
+          : mission?.chapter
+            ? `${chapters[mission.chapter][1]} · ${step + 1}/6 ${chapters[mission.chapter][2]}`
+            : `Zone ${step + 1} of 6 · ${['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step]}`
+        : !cam.visible
+          ? 'Show the colored dots to Finn'
+          : !aligned
+            ? cam.hasFace
+              ? 'Try the ' + zones[zone].toLowerCase()
+              : 'Keep your face in view'
+            : !cam.moving
+              ? 'Brush in gentle circles'
+              : s.activity[zone] >= 8000
+                ? 'Star earned! Keep going!'
+                : 'Great moves! ' +
+                  Math.ceil((8000 - s.activity[zone]) / 1000) +
+                  's to a star',
   )
 }
 function finish() {
@@ -1106,7 +1150,8 @@ function finish() {
     seconds,
     coins,
     gift: gift?.id,
-    camera: !!session.motion,
+    camera: !!session.motion || !!session.observed,
+    observed: session.observed ?? undefined,
     mirroredTimer: session.mirroredTimer,
     motion: session.motion,
     mixed: session.motion && !session.tracking,

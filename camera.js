@@ -1,3 +1,4 @@
+import { sight } from './sight.js'
 import { eyes } from './journey.js'
 import { ovalWidth, framing } from './readiness.js'
 import { markerDetector } from './tracker.js'
@@ -27,6 +28,7 @@ export function camera(view) {
     return f.eyeSpan / eyeDistance[maskId]
   }
   view.append(hat, mask)
+  let tracker
   let face,
     model,
     failed = false,
@@ -91,6 +93,7 @@ export function camera(view) {
     if (time - seen > 450) face = null
     mask.hidden = !face || !mask.hasAttribute('src')
     hat.hidden = !face || !hat.hasAttribute('src')
+    tracker?.read(ctx, w, h, time - seen < 240 ? face : null, time)
     if (pos) {
       // Marker location relative to the mouth, in face widths.
       offset = face
@@ -150,6 +153,13 @@ export function camera(view) {
     costume(src) {
       if (src) hat.src = src
       else hat.removeAttribute('src')
+    },
+    trackBrush(profile) {
+      if (profile) tracker ??= sight(view)
+      tracker?.configure(profile)
+    },
+    get observation() {
+      return tracker?.frame
     },
     set timed(value) {
       timed = value
@@ -218,6 +228,7 @@ export function camera(view) {
     },
     close() {
       closed = true
+      tracker?.close()
       model?.close()
       model = null
       clearInterval(interval)

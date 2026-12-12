@@ -1,0 +1,174 @@
+body .setup .pick-brush button {
+  font-size: clamp(13px, 3.6vw, 17px);
+  padding: 10px clamp(9px, 3vw, 17px);
+}
+.setup .brush-info:not([hidden]),
+.scan-steps:not([hidden]) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.brush-info {
+  font: 600 16px var(--head);
+}
+.brush-info small {
+  max-width: 390px;
+  font:
+    800 14px 'Nunito',
+    sans-serif;
+  text-wrap: balance;
+  line-height: 1.3;
+}
+.brush-info button {
+  padding: 7px 12px;
+  background: #102e6ed6;
+  border: 1px solid #82cffa88;
+  border-radius: 30px;
+}
+.brush-info progress {
+  width: min(48vw, 230px);
+  accent-color: #3effcc;
+}
+.scan-steps {
+  background: #071957c9;
+  border-radius: 26px;
+  padding: 5px 11px;
+}
+.scan-steps span {
+  font: 600 15px var(--head);
+  color: #bbd2f7;
+  padding: 4px;
+}
+.scan-steps .done {
+  color: #72ffe1;
+}
+.scan-steps .now {
+  color: #ffd867;
+}
+.swatch {
+  width: min(120px, 31vw);
+  filter: drop-shadow(0 2px 3px #021542);
+}
+.setup.learning :is(#ar, #vision),
+.setup[data-training='intro'] :is(#ar, #vision),
+.setup[data-training='scan'] :is(.aim, .hat),
+.scan-lane {
+  display: none !important;
+}
+.setup[data-training='scan'] .scan-lane {
+  position: absolute;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  left: 50%;
+  top: 50%;
+  height: var(--length, 76%);
+  aspect-ratio: 0.23;
+  transform: translate(-50%, -50%);
+  border: 2px dashed white;
+  box-shadow: 0 0 0 90vmax #02154888;
+  border-radius: 16px;
+}
+.scan-lane:before,
+.scan-lane:after {
+  content: '';
+  position: absolute;
+  background: #fff;
+  height: 2px;
+  width: 14px;
+  top: 50%;
+}
+.scan-lane:before {
+  right: 110%;
+}
+.scan-lane:after {
+  left: 110%;
+}
+.scan-lane i {
+  height: 95%;
+  width: 1px;
+  background: #fff6;
+}
+.setup[data-training='scan'] .scan-lane.matched {
+  border: 2px solid #5affe1;
+  box-shadow:
+    0 0 0 90vmax #02154859,
+    0 0 16px #5affe1;
+}
+.shaft-line {
+  pointer-events: none;
+  position: absolute;
+  transform-origin: 0 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 6px;
+  background: #ffde64;
+  box-shadow: 0 0 5px #35275d;
+  z-index: 2;
+}
+.shaft-line:after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  border: 3px solid white;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: inherit;
+}
+.shaft-line.active {
+  background: #51ffe6;
+  box-shadow: 0 0 12px #1fffde;
+}
+@media (max-height: 510px) and (min-aspect-ratio: 14/10) {
+  body .setup.learning #instruction {
+    display: block;
+    font-size: 14px;
+  }
+  body .setup .pick-brush button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .setup .scan-steps {
+    gap: 4px;
+  }
+}
+.clip-view {
+  position: relative;
+  max-width: 100%;
+  cursor: crosshair;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.clip-view video {
+  transform: none;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 40svh;
+}
+.clip-view b {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  color: #0c2564;
+  background: #67f3e7;
+  box-shadow:
+    0 0 0 2px white,
+    0 3px 4px #081e5d;
+  width: 24px;
+  line-height: 24px;
+  border-radius: 50%;
+}
+.clip-view b + b {
+  background: #ffdc4b;
+}
+.setup .brush-info #clip {
+  display: none;
+}
+.setup.learning .pick-brush {
+  display: none;
+}

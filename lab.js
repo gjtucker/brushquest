@@ -1,3 +1,4 @@
+import { fitBrush, sampleBrush, locateBrush } from './plain.js'
 import * as T from 'three'
 import { toothbrush, bottomX } from './brush.js'
 import { markerDetector } from './tracker.js'
@@ -171,7 +172,46 @@ export function simulator(canvas) {
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  // Learn from separate upright renders. Test poses, skin, lighting, hand,
+  // noise and mouth landmarks are never provided to the calibration fit.
+  const models = new Map()
+  function reference(kind, base) {
+    const key = kind + base
+    if (models.has(key)) return models.get(key)
+    const scene = new T.Scene()
+    scene.background = new T.Color(0x809269)
+    const half = 2.34 / 0.76
+    const camera = new T.OrthographicCamera(
+      (-half * W) / H,
+      (half * W) / H,
+      half,
+      -half,
+      0.1,
+      22,
+    )
+    camera.position.z = 8
+    const light = new T.DirectionalLight(0xfff8e7, 1.8)
+    light.position.set(3, 5, 5)
+    const brush = toothbrush({ base }, kind)
+    brush.position.y = 1.83
+    scene.add(brush, light, new T.HemisphereLight(0xffffff, 0xbecfe2, 1.5))
+    const frames = []
+    for (let i = 0; i < 16; i++) {
+      brush.rotation.set(0, (i * Math.PI) / 8, -Math.PI / 2, 'YZX')
+      renderer.render(scene, camera)
+      ctx.drawImage(renderer.domElement, 0, 0, W, H)
+      frames.push(sampleBrush(ctx.getImageData(0, 0, W, H).data, W, H))
+    }
+    dispose(scene)
+    models.set(key, fitBrush(frames))
+    return models.get(key)
+  }
+
   function render(p, detector) {
+    const profile =
+      p.kind === 'dots'
+        ? null
+        : reference(p.kind === 'empty' ? 'manual' : p.kind, p.base)
     const { scene, camera, mouth, cap, radius, faceWidth } = build(p)
     renderer.render(scene, camera)
     ctx.filter = 'blur(' + p.blur + 'px)'
@@ -197,6 +237,17 @@ export function simulator(canvas) {
       detector && !face
         ? null
         : shaftDirection(pixels, W, H, start, face ? face.width * W : faceWidth)
+    const learned =
+      profile && (!detector || face)
+        ? locateBrush(
+            pixels,
+            W,
+            H,
+            start,
+            face ? face.width * W : faceWidth,
+            profile,
+          )
+        : null
     const truth = (Math.atan2(cap.y - mouth.y, cap.x - mouth.x) * 180) / Math.PI
     const actual = p.kind !== 'empty'
     const marked = p.kind === 'dots'
@@ -226,6 +277,10 @@ export function simulator(canvas) {
       truth: actual ? truth : null,
       axis,
       axisError,
+      fitted: !!profile,
+      learnedAngle: learned?.angle ?? null,
+      learnedError: learned && actual ? angleError(learned.angle, truth) : null,
+      learnedScore: learned?.score ?? null,
     }
     ctx.lineWidth = 2
     if (actual) {
@@ -250,6 +305,16 @@ export function simulator(canvas) {
       ctx.lineTo(
         start.x + Math.cos((axis * Math.PI) / 180) * faceWidth * 0.75,
         start.y + Math.sin((axis * Math.PI) / 180) * faceWidth * 0.75,
+      )
+      ctx.stroke()
+    }
+    if (learned) {
+      ctx.strokeStyle = '#83eaff'
+      ctx.beginPath()
+      ctx.moveTo(learned.x, learned.y)
+      ctx.lineTo(
+        learned.x + learned.u * faceWidth * 0.56,
+        learned.y + learned.v * faceWidth * 0.56,
       )
       ctx.stroke()
     }
@@ -305,6 +370,20 @@ export function summarize(rows) {
       ),
     ],
     [
+      'Fitted brush within 15°',
+      score(
+        (r) => ['manual', 'electric'].includes(r.kind),
+        (r) => r.learnedError != null && r.learnedError <= 15,
+      ),
+    ],
+    [
+      'Fitted false positives',
+      score(
+        (r) => r.kind === 'empty',
+        (r) => r.learnedAngle != null,
+      ),
+    ],
+    [
       'Direction with no brush',
       score(
         (row) => row.kind === 'empty',
@@ -332,10 +411,10 @@ export function lab(modal) {
   <label><input type="checkbox" id="facecheck">Use face detector</label>
   </div><div class="bench"><canvas></canvas><div class="measure"><h3></h3>
   <div class="results"></div><small></small></div></div>
-  <div class="key"><span>True direction</span><span>Cap found</span><span>Estimated direction</span></div>
+  <div class="key"><span>True direction</span><span>Cap found</span><span>Edge estimate</span><span>Fitted estimate</span></div>
   <div class="controls"><button class="secondary" id="next">Next scene</button><button class="cta" id="batch">Run 60 scenes</button><button class="secondary" id="csv">Save CSV</button></div>
   <label class="scrub" hidden>Review scene<input type="range" min="1" max="1" value="1"></label>
-  <p>All images are synthetic. The angle test uses the exact mouth position and face size unless you enable face detection. It cannot measure bristle rotation.</p>`
+  <p>The cyan line uses a separate upright scan of the synthetic brush. Missing estimates count as misses. The angle test uses the exact mouth position and face size unless you enable face detection. It cannot measure bristle rotation.</p>`
   const get = (s) => el.querySelector(s)
   const sim = simulator(get('canvas'))
   let rows = [],

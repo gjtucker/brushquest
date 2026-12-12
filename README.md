@@ -45,7 +45,7 @@ The reference is [Colgate’s US App Store description and five screenshots](htt
 
 ## Getting started
 
-Use Node.js 22.12+ or 24 and npm. Run `npm ci` and `npm run dev`. For production, run `npm run build` and serve dist/ from an HTTPS directory with correct WebAssembly MIME types. Enable gzip or Brotli. The 3D module loads when needed. Camera mode additionally fetches the local MediaPipe runtime (about 15 MB before compression) and face model. Camera permission requires HTTPS or localhost. Use a top-level tab or allow camera access in the embedding frame.
+Use Node.js 22.12+ or 24 and npm. Run `npm ci` and `npm run dev`. For production, run `npm run build` and serve dist/ from an HTTPS directory with correct WebAssembly MIME types. Enable gzip or Brotli. The 3D module loads when needed. Camera mode additionally fetches the local MediaPipe runtime (about 15 MB before compression) and face model. My brush also loads the local [MediaPipe Hand Landmarker](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) model (7.8 MB) on demand. Camera permission requires HTTPS or localhost. Use a top-level tab or allow camera access in the embedding frame.
 
 ## GitHub Pages
 
@@ -60,28 +60,50 @@ Open the HTTPS site directly and allow camera access there. The build supports b
 1. Place the device securely at face height in even light, away from water. A grown-up should supervise young children. Use the player icon to switch players, or choose Parent dashboard to add a child. Progress from the earlier version moves to Player 1 on the same browser and origin.
 2. Open 3D guide to try the demonstration. Select Start brushing for the camera or timer. Point the red cap at the camera with at least two different colored dots visible. Wait for the ring. Headwear and snapshots are optional.
 3. For position feedback, choose Calibrate positions. Hold the brush at your left teeth, front teeth and right teeth, marking each pose. Keep the device still. Samples are relative to mouth position and expire at the end of that session. Skip calibration to track motion only.
-4. Follow six prompts for 20 seconds each by default. A camera star requires eight seconds of detected movement during the prompt, with a matching position when calibrated. The clock continues if tracking drops out. Timer mode awards one star for each timed interval. Pause to switch from camera to timer, or leave without saving. Sound controls music, chimes and spoken prompts. Settings has separate switches for guidance and the original music. Each world has its own musical variation, played locally using Web Audio. The score softens during guidance cues. The operating system’s reduced motion setting disables decorative movement and particle effects.
+4. Follow six prompts for 20 seconds each by default. A dotted-brush star requires eight seconds of detected movement during the prompt, with a matching position when calibrated. The clock continues if tracking drops out. Timer mode awards one star for each timed interval. Pause to switch from camera to timer, or leave without saving. Sound controls music, chimes and spoken prompts. Settings has separate switches for guidance and the original music. Each world has its own musical variation, played locally using Web Audio. The score softens during guidance cues. The operating system’s reduced motion setting disables decorative movement and particle effects.
 5. Open Gear and select Free play to choose unlocked games. For parents, open Progress → Parent dashboard, solve the multiplication problem, choose a profile and expand a completed session. The daily target is two completed sessions. Counts of missed sessions exclude today and days before the profile existed. The dashboard can rename players and reset individual progress.
 
 ## Hands-free camera setup
 
 Select an island and choose **Use camera**. Center your face in the oval and hold the brush near your mouth. The outline turns mint when your eyes and face size are in range. With **Dotted brush**, the app also waits for the red bottom cap. Hold both in view for about half a second. A 3–2–1 countdown starts the lesson. Losing the required detections, opening a dialog, calibrating, or hiding the tab interrupts the countdown. The manual **Start now** button remains available when the cap is visible, including if the face model fails to load. Use the auto-start switch to keep the setup open. This preference is saved locally.
 
-**Any brush · timed** keeps the live mirror, headwear and guidance. It starts after face alignment alone and awards timed stars. **Use timer only** turns the camera off. Neither mode measures brush motion. The dotted mode estimates motion from the cap location and optionally checks which side you hold the handle toward. A single image of a shaft does not uniquely specify depth or rotation around its long axis. Neither the tracker nor the simulator can tell which teeth the bristles actually touch.
+**Timed** keeps the live mirror, headwear and guidance. It starts after face alignment alone and awards timed stars. **Use timer only** turns the camera off. Neither mode measures brush motion. The dotted mode estimates motion from the cap location and optionally checks which side you hold the handle toward. A single image of a shaft does not uniquely specify depth or rotation around its long axis. Neither the tracker nor the simulator can tell which teeth the bristles actually touch.
 
 With WebGL 2, open **3D guide → See brush base** and turn the slider to inspect the seven raised markers around the bottom. Their positions are estimates from the supplied photograph. The model has no measured physical dimensions.
+
+## My brush • experimental
+
+In **Use camera → My brush**, calibrate a plain manual or electric toothbrush without markers. Use even lighting and a background that contrasts with the handle. Keep fingers near the base so the shaft is visible.
+
+1. Choose **Scan my brush**. Fit the upright brush between the ends of the guide, bristles up. Turn the handle slowly while the app samples the centerline and cross-sections. Alternatively, choose **Use a short video**. Start with a steady shot of the entire brush. Tap its head tip and handle base in the first frame. The app straightens the view and reads up to three seconds of the clip.
+2. Face the camera and show how you hold the brush at your left, front and right teeth. Hold each pose until the next prompt. If the grips look too similar on screen, choose **Skip side practice** to use direction and movement alone.
+3. Try moving the brush. The gold line shows the estimated handle direction and turns mint with movement. Check that it follows the handle before choosing **Save & use brush**. If it doesn’t, retry or use the timer. One saved profile per player loads automatically on future camera visits. **Rescan** replaces it only after saving. **Forget** deletes the profile.
+4. Center your face and hold the visible handle near your mouth for the countdown. Stay far enough back for the camera to see part of the shaft. When tracking is uncertain, the line disappears. The timer continues and awards the stars. Parent reports list estimated visible and moving time separately from scored dotted-cap activity.
+
+The profile is a small model of three shaft radii relative to brush length, three representative RGB colors and optional practice angles. A tapered shaft is projected along candidate directions near the detected mouth. The tracker checks color, paired edges, width, fit and competing directions. A nearby hand can help choose between directions. If the hand model fails, optical matching still works. The app saves no footage, face landmarks or hand landmarks.
+
+This estimates a **2D direction in the camera image**. A single camera cannot reliably recover full 3D rotation, particularly roll around a smooth handle, depth, bristle contact or exact tooth coverage. End-on views, occlusion, glare and very thin shafts are especially hard to track. This is experimental coaching. Use **Timed** or **Use timer only** if it does not work with your brush.
 
 ## Tracking lab
 
 Open **Settings → Tracking lab** in a WebGL 2 browser. The lab renders local 3D scenes without starting a camera. Choose a seed and a scene type. **Run 60 scenes** restarts at scene 1. **Review scene** replays a frame without changing the batch statistics. **Save CSV** exports the parameters, projected ground truth and detector measurements. The seed fixes poses and scene parameters. Rendering and face detection may vary slightly by device. The CSV index is zero-based.
 
-The mixed set cycles through a red dotted cap, manual brush, unmarked electric brush and no brush. Each scene varies the head, skin, hair, clothes, hand position, distance, tilt, depth, roll, scale, background, exposure, color temperature, blur and noise. Positions use a 320 × 240 pixel image before mirroring. The origin is at the upper left. Angles increase clockwise from the right. The yellow line is the projected mouth-to-handle direction, mint marks the live cap detector's result, and pink shows an experimental shaft estimate.
+The mixed set cycles through a red dotted cap, manual brush, unmarked electric brush and no brush. Each scene varies the head, skin, hair, clothes, hand position, distance, tilt, depth, roll, scale, background, exposure, color temperature, blur and noise. Positions use a 320 × 240 pixel image before mirroring. The origin is at the upper left. Angles increase clockwise from the right. The yellow line is the projected mouth-to-handle direction, mint marks the live cap detector's result, and pink shows the uncalibrated estimate. Cyan shows the calibrated estimate from a separate upright scan.
 
 - Cap success requires the detected center to be within a projected cap radius. Out-of-frame caps still count as trials. False cap detections count all positives on the three other scene types.
 - The shaft experiment looks for two contrasting edges along rays from the mouth. A success requires a direction within 15 degrees on an unmarked brush. Abstentions count as misses. The default test supplies the exact mouth position and face width. Select **Use face detector** to run the same local face model as the game and measure the effect of landmark error.
 - The simulator supports repeatable tuning and regression tests. It does not train a model, change your personal calibration or validate real-world performance. Validate on independent seeds and physical devices before changing thresholds. In particular, these stylized faces, simple backgrounds and still frames cannot capture all real lighting, motion and occlusion.
 
-The samples in `benchmarks/` use seed 42 and the same 60 scenes in both runs. In this run the cap tracker localized 14 of 15 dotted caps with no false positives in 45 controls. The remaining cap was out of frame. The ordinary-brush estimator was within 15 degrees on 17 of 30 trials with known landmarks and 13 of 30 using detected landmarks. This experiment is kept out of scoring.
+The `benchmarks/fit-*.csv` files compare the original edge search and fitted estimator. Each seed has 60 randomized scenes including 30 ordinary brushes, 15 empty controls and 15 dotted brushes. The simulator fits each brush from 16 separate upright renders. The fit uses no test pose information. Each empty control uses a manual brush profile. Seed 42 was used for tuning and seed 207 for a separate check.
+
+| Seed | Mouth landmarks | Edges within 15° | Fitted within 15° | Fitted false detections on empty scenes |
+| --- | --- | --- | --- | --- |
+| 42 | Exact | 17/30 | 19/30 | 0/15 |
+| 42 | Detected | 13/30 | 14/30 | 0/15 |
+| 207 | Exact | 18/30 | 21/30 | 0/15 |
+| 207 | Detected | 16/30 | 22/30 | 0/15 |
+
+Results include abstentions as misses. These still-frame tests isolate the optical fit. They do not exercise the live hand cue, temporal motion estimates or practice poses. There is no real-world accuracy claim. Low confidence and missed frames do not affect rewards in My brush mode.
 
 ## Camera framing
 
@@ -99,5 +121,6 @@ Video frames and face positions stay in memory. The optional photo download is a
 
 - `npm test` tests synthetic marker frames, position matching, challenge scoring, migration and missed sessions.
 - After building, run `npm run preview -- --port 3000` and execute `node check.mjs` and `node visual.mjs` in another terminal. Set CHROME for a Chromium path other than /usr/bin/chromium, and TEST_URL for a different server. The first check exercises the static fallback, accelerated timer, hatching, reward layouts, companion selection, music preferences, simulated camera, progress and the parent gate. The second checks WebGL rendering, surface views, session layout and the parent report. Run `node maps.mjs` for world navigation and gear checks and `node adventure.mjs` for an accelerated branching journey with parent edits, longer sessions, a simulated camera photo, downloads, shop purchases and reloads.
+- Run `node calibration.mjs` for live and prerecorded synthetic brush scans, guided practice, profile persistence, motion and countdown interruption. Face landmarks are simulated in this test. Set `SEED=207` when running `node lab.mjs` for the second benchmark.
 - Run `node handsfree.mjs` to check audio decoding and playback, framing, countdown, cancellation and the ordinary-brush mirror with simulated video and face landmarks. Run `node lab.mjs` to test the actual renderer, both landmark modes, review and CSV downloads. Both scripts use the production build and the same CHROME and TEST_URL options.
 - To regenerate the static guide, serve the current production build on localhost port 3000, run `node stills.mjs` and rebuild.
