@@ -40,6 +40,7 @@ import {
   worlds,
   brushes,
   masks,
+  worldGear,
   gear,
   gearArt,
   trip,
@@ -240,7 +241,7 @@ function shop() {
   const select = $('.shop select')
   function render() {
     const w = worlds[+select.value]
-    const items = [masks[w.mask], brushes[w.brush]]
+    const items = [...worldGear(w.id), brushes[w.brush]]
     $('.shop .wallet').outerHTML = wallet()
     $('.stock').innerHTML =
       `<div class="shelf-head" style="background-image:linear-gradient(transparent,#081b59ab),url(${w.background})">${art('baby', w.id)}<h2>${w.name}</h2></div><div class="stock-grid">${items.map((it) => `<button class="card">${gearArt(it)}<strong>${it.name}</strong><small>${owns(p, it) ? (p[it.type] === it.id ? 'Equipped' : 'Owned') : art('drop', 10) + it.price}</small></button>`).join('')}</div>`
@@ -251,11 +252,54 @@ function shop() {
   select.onchange = render
   render()
 }
+function fittingRoom(it) {
+  const preview = $('.gear-preview')
+  preview.className = 'mirror fitting'
+  preview.innerHTML =
+    '<video muted playsinline></video><b class="ring" hidden></b>'
+  const label = $('.try-camera')
+  label.disabled = true
+  label.textContent = 'Starting camera…'
+  const mirror = camera(preview)
+  mirror.timed = true
+  mirror.wear(it)
+  let timer
+  function close() {
+    clearInterval(timer)
+    mirror.close()
+    window.removeEventListener('pagehide', close)
+  }
+  modal.addEventListener('close', close, { once: true })
+  window.addEventListener('pagehide', close, { once: true })
+  mirror
+    .open()
+    .then(() => {
+      if (!preview.isConnected || !modal.open) return
+      const update = () => {
+        label.textContent =
+          mirror.effects === 'loading'
+            ? 'Getting ready…'
+            : mirror.effects === 'unavailable'
+              ? 'Face tracking unavailable'
+              : mirror.hasFace
+                ? 'Ready!'
+                : 'Center your face'
+      }
+      update()
+      timer = setInterval(update, 250)
+    })
+    .catch(() => {
+      close()
+      label.textContent = 'Camera unavailable'
+      preview.className = 'gear-preview'
+      preview.innerHTML = gearArt(it)
+    })
+}
 function itemDialog(it, refresh) {
   const p = child(),
     owned = owns(p, it),
     worn = p[it.type] === it.id || gear(p, it.type) === it
-  const label = it.type === 'brush' ? 'brush' : 'mask'
+  const label = it.type === 'brush' ? 'brush' : 'gear'
   const hint = owned
     ? label === 'brush'
       ? 'Use this brush in your 3D guide.'
@@ -263,14 +307,15 @@ function itemDialog(it, refresh) {
     : `${worlds[it.world].name} · ${it.price} coins`
   popup(
     it.name,
-    `<div class="gear-preview">${gearArt(it)}</div><p>${hint}</p>
+    `<div class="gear-preview">${gearArt(it)}</div>${it.type === 'mask' ? '<button class="secondary try-camera">Try on with camera</button>' : ''}<p>${it.kind ? it.kind + ' · ' : ''}${hint}</p>
  ${!owned ? wallet() : ''}
  ${
    !owned && p.coins < it.price
      ? `<p>${it.price - p.coins} more coins to go!</p><a class="cta" href="#brush">My journey</a>`
-     : `<button class="cta">${owned ? (worn ? (label === 'brush' ? 'Show in 3D' : 'Remove mask') : 'Equip ' + label) : 'Buy & equip'}</button>`
+     : `<button class="cta">${owned ? (worn ? (label === 'brush' ? 'Show in 3D' : 'Take off') : 'Equip ' + label) : 'Buy & equip'}</button>`
  }`,
   )
+  if (it.type === 'mask') $('.try-camera').onclick = () => fittingRoom(it)
   const ok = $('dialog button.cta')
   if (!ok) return
   ok.onclick = () => {
@@ -290,11 +335,11 @@ function itemDialog(it, refresh) {
 const friendImg = (i) => `<img src="${friendPath(i)}" alt="${friends[i]}">`
 const friendOpen = (i, count = total()) =>
   i < 6 ? count >= costs[i] : completed(child()).has(baseFor(i - 6, 0))
-function rewards(tab = 'brush') {
+function rewards(tab = 'brush', collection = 'mine') {
   const count = total()
   main.innerHTML = `<section class="page gear-page"><h1>My gear</h1>
     <a href="#shop" class="wallet-link">${wallet()} Shop ${icon(ChevronRight, 17)}</a>
-    <div class="surfaces">${['Brushes', 'Masks', 'Friends'].map((t, i) => `<button aria-pressed="${i === ['brush', 'mask', 'friends'].indexOf(tab)}">${t}</button>`).join('')}</div>
+    <div class="surfaces">${['Brushes', 'AR gear', 'Friends'].map((t, i) => `<button aria-pressed="${i === ['brush', 'mask', 'friends'].indexOf(tab)}">${t}</button>`).join('')}</div>
     <div class="grid"></div><button class="secondary levels">Free play · ${levels[level()]}</button></section>`
   document
     .querySelectorAll('.surfaces button')
@@ -331,26 +376,45 @@ function rewards(tab = 'brush') {
     return
   }
   const p = child()
-  const items = (
-    tab === 'brush'
-      ? [...brushes]
-      : [masks[9], ...masks.filter((m) => m.id !== 9)]
-  ).sort((a, b) => Number(owns(p, b)) - Number(owns(p, a)))
   const worn = gear(p, tab)
-  $('.grid').innerHTML = items
-    .map(
-      (
-        it,
-      ) => `<button class="card ${it === worn ? 'worn' : owns(p, it) ? '' : 'unowned'}" aria-pressed="${it === worn}">
+  if (tab === 'mask') {
+    const mine = masks.filter((it) => owns(p, it))
+    $('.grid').insertAdjacentHTML(
+      'beforebegin',
+      `<select aria-label="Gear collection"><option value="mine">My collection · ${mine.length}</option>${worlds.map((w) => `<option value="${w.id}">${w.name} · ${mine.filter((it) => it.world === w.id).length}/10</option>`).join('')}</select>`,
+    )
+    const select = $('.gear-page select')
+    select.value = collection
+    select.onchange = () =>
+      cards(select.value === 'mine' ? mine : worldGear(+select.value))
+    select.onchange()
+    return
+  }
+  cards([...brushes])
+  function cards(items) {
+    items.sort(
+      (a, b) =>
+        Number(b === worn) - Number(a === worn) ||
+        Number(owns(p, b)) - Number(owns(p, a)),
+    )
+    $('.grid').innerHTML = items
+      .map(
+        (
+          it,
+        ) => `<button class="card ${it === worn ? 'worn' : owns(p, it) ? '' : 'unowned'}" aria-pressed="${it === worn}">
    ${gearArt(it)}<strong>${it.name}</strong><small>${it === worn ? icon(Check, 16) + 'Equipped' : owns(p, it) ? 'Try on' : art('drop', 10) + it.price}</small></button>`,
-    )
-    .join('')
-  document
-    .querySelectorAll('.card')
-    .forEach(
-      (button, i) =>
-        (button.onclick = () => itemDialog(items[i], () => rewards(tab))),
-    )
+      )
+      .join('')
+    document
+      .querySelectorAll('.card')
+      .forEach(
+        (button, i) =>
+          (button.onclick = () =>
+            itemDialog(items[i], () =>
+              rewards(tab, $('.gear-page select')?.value),
+            )),
+      )
+  }
 }
 function progress() {
   const p = child(),
@@ -503,7 +567,7 @@ function chooseMode(stage) {
     mission?.title || levels[game],
     `<div class="postcard" style="--vista:url(${new URL(worlds[id].background, document.baseURI).href})">${art('baby', id)}${sparks(8)}</div>
     <div class="level-meta">${mission ? mission.world.name + ' · ' + (replay ? 'Replay' : 'Ch. ' + (mission.chapter + 1)) : 'Free play'} · ${clock(6 * duration(child()))}</div>
-    <p>${mission ? (mission.finale && !replay ? 'Open the chest for 10 bonus coins! ' : mission.stop === 0 && !mission.chapter && !replay ? 'Help ' + companions[id] + ' hatch! ' : chapters[mission.chapter][3] + ' ') + 'Collect ' + mission.target + ' ' + mission.world.item + ' for 3 extra coins.' : objectives[game]}</p>
+    <p>${mission ? (mission.finale && !replay ? 'Open the chest for 10 bonus coins! ' : mission.stop === 0 && !mission.chapter && !replay ? 'Help ' + companions[id] + ' hatch! ' : chapters[mission.chapter][2] + ' ') + 'Collect ' + mission.target + ' ' + mission.world.item + ' for 3 extra coins.' : objectives[game]}</p>
     <button class="cta">${icon(Video)}Use camera</button><button class="secondary">${icon(Timer)}Timer only</button>
     <small>For an ordinary toothbrush, choose My brush in camera setup. Video stays on your device.</small>`,
   )
@@ -590,7 +654,7 @@ async function setup() {
     <div id="status">Waiting for camera permission…</div>
     <button class="cta" disabled>${icon(Play)}Start now</button>
     <button class="link">Use timer only</button>
-    <small id="vision"></small><div id="ar" hidden><button id="calibrate" class="secondary">Calibrate positions</button><button class="secondary" id="dress">Headwear</button><button class="secondary" id="photo">${icon(Camera, 18)} Save photo</button></div>
+    <small id="vision"></small><div id="ar" hidden><button id="calibrate" class="secondary">Calibrate positions</button><button class="secondary" id="dress">AR gear</button><button class="secondary" id="photo">${icon(Camera, 18)} Save photo</button></div>
     </section>`,
   )
   $('.setup .link').onclick = () => {
@@ -607,7 +671,7 @@ async function setup() {
     let prompted = false
     function dress() {
       const mask = gear(child(), 'mask')
-      cam.mask(mask ? './mask' + mask.id + '.webp' : '', mask?.id)
+      cam.wear(mask)
       cam.costume(
         child().costume === -1
           ? ''
@@ -619,7 +683,7 @@ async function setup() {
     dress()
     $('#dress').onclick = () => {
       popup(
-        'Headwear',
+        'AR gear',
         '<p>Face the camera to wear a friend. Unlock more as you travel.</p><div class="closet"><button class="secondary">Off</button><button class="secondary"><img src="./tooth.svg" alt="Tooth"></button>' +
           friends
             .map(
@@ -632,7 +696,7 @@ async function setup() {
       const maskOptions = masks.filter((m) => owns(child(), m))
       modal.insertAdjacentHTML(
         'beforeend',
-        '<h3>Masks</h3><div class="closet masks"><button class="secondary">Off</button>' +
+        '<h3>Wearables</h3><div class="closet masks"><button class="secondary">Off</button>' +
           maskOptions
             .map((m) => '<button class="secondary">' + gearArt(m) + '</button>')
             .join('') +
@@ -1118,7 +1182,7 @@ function tick() {
         ? cam
           ? 'Timed · Zone ' + (step + 1) + ' of 6'
           : mission?.chapter
-            ? `${chapters[mission.chapter][1]} · ${step + 1}/6 ${chapters[mission.chapter][2]}`
+            ? `${chapters[mission.chapter][0]} · ${step + 1}/6 ${chapters[mission.chapter][1]}`
             : `Zone ${step + 1} of 6 · ${['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step]}`
         : !cam.visible
           ? 'Show the colored dots to Finn'
@@ -1193,7 +1257,7 @@ function finish() {
       : newChapter
         ? exits.length > 1
           ? 'Choose your next island'
-          : 'Travel to ' + chapters[exits[0]][0]
+          : 'Travel to ' + worlds[world].islands[exits[0]]
         : badges.length
           ? 'Badge earned · ' +
             badges[0].name +
@@ -1211,19 +1275,19 @@ function finish() {
     ${gift ? '<img src="./art/sky4.webp" class="open-chest" alt=""><div class="loot">' + gearArt(gift) + '</div>' : art('baby', world)}
    </div>
    <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${bonus || finale ? ' · includes ' + (bonus + (finale ? 10 : 0)) + ' bonus' : ''} ${icon(ChevronRight, 18)}</a>
-   ${gift ? '<button class="secondary equip">Equip ' + gift.name + ' mask</button>' : ''}
+   ${gift ? '<button class="secondary equip">Equip ' + gift.name + '</button>' : ''}
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
    <a class="achievement" href="#progress">${message}</a>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
    <button id="victory" class="secondary">${icon(Camera, 20)} Take a victory photo</button>
-   <button class="cta">${newChapter ? chapters[exits[0]][0] : 'Back to map'} ${icon(ChevronRight)}</button>
-   <div class="finish-links">${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + chapters[newBridge][0] + ' →</button>' : ''}${exits
+   <button class="cta">${newChapter ? worlds[world].islands[exits[0]] : 'Back to map'} ${icon(ChevronRight)}</button>
+   <div class="finish-links">${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + worlds[world].islands[newBridge] + ' →</button>' : ''}${exits
      .slice(1, 3)
      .map(
        (i) =>
          '<button class="link" data-sail="' +
          i +
          '">' +
-         chapters[i][0] +
+         worlds[world].islands[i] +
          '</button>',
      )
      .join(

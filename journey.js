@@ -1,119 +1,283 @@
-// Each island is one full session. Earlier sessions get credit on first load.
+import { extras, wearSrc } from './wearables.js'
+// Each stop on an island is one full session. Earlier sessions get credit on first load.
 export const worlds = [
   [
     'Sky Islands',
     'feathers',
     '🪶',
     ['Windmill Hill', 'Cloud Crossing', 'Breezy Peaks', 'Castle in the Sky'],
+    [
+      'Cloudhaven',
+      'Kite Cove',
+      'Gusty Gap',
+      'Dusk Drifts',
+      'Rainbow Rise',
+      'Eagle Peak',
+      'Sky Palace',
+    ],
   ],
   [
     'Candy Clouds',
     'candies',
     '🍬',
     ['Sugar Swirl', 'Jellybean Lane', 'Taffy Bridge', 'Candy Palace'],
+    [
+      'Sugar Puff',
+      'Gummy Glen',
+      'Soda Falls',
+      'Cocoa Moon',
+      'Taffy Fair',
+      'Fudge Peak',
+      'Bonbon Keep',
+    ],
   ],
   [
     'Glowwood',
     'fireflies',
     '✨',
     ['Lantern Grove', 'Mossy Hollow', 'Firefly Falls', 'The Great Oak'],
+    [
+      'Glow Hollow',
+      'Foxwood',
+      'Dewdrop Run',
+      'Owl Haven',
+      'Sprite Fair',
+      'Pine Perch',
+      'Acorn Hall',
+    ],
   ],
   [
     'Frost Peaks',
     'snowflakes',
     '❄️',
     ['Penguin Pass', 'Crystal Caves', 'Aurora Run', 'Frozen Keep'],
+    [
+      'Snowdrop',
+      'Cub Cove',
+      'Ice Floes',
+      'Aurora Bay',
+      'Flurry Fair',
+      'Yeti Peak',
+      'Frost Crown',
+    ],
   ],
   [
     'Dragon Ridge',
     'embers',
     '🔥',
     ['Lava Lake', 'Ember Trail', 'Dragon Flight', 'Volcano Vault'],
+    [
+      'Hatchling Bay',
+      'Scale Glen',
+      'Lava Bend',
+      'Ashwing',
+      'Ember Fest',
+      'Fang Peak',
+      'Drake Keep',
+    ],
   ],
   [
     'Coral Kingdom',
     'shells',
     '🐚',
     ['Pearl Shoal', 'Turtle Tunnel', 'Seahorse Bay', 'Atlantis Gate'],
+    [
+      'Bubble Reef',
+      'Otter Cay',
+      'Ray Rapids',
+      'Glow Lagoon',
+      'Pearl Parade',
+      'Fin Crest',
+      'Tide Palace',
+    ],
   ],
   [
     'Golden Dunes',
     'suns',
     '☀️',
     ['Sunrise Camp', 'Mirage Pool', 'Oasis Trail', 'Golden Palace'],
+    [
+      'Sunrise Key',
+      'Fennec Den',
+      'Palm Springs',
+      'Moon Mirage',
+      'Silk Bazaar',
+      'Sand Spire',
+      'Sphinx Gate',
+    ],
   ],
   [
     'Starfall',
     'comets',
     '☄️',
     ['Moon Jump', 'Asteroid Belt', 'Comet Chase', 'Starlight Station'],
+    [
+      'Starport',
+      'Rover Rock',
+      'Orbit Run',
+      'Eclipse',
+      'Nova Fest',
+      'Lunar Crest',
+      'Galaxy HQ',
+    ],
   ],
   [
     'Bloom Valley',
     'blossoms',
     '🌸',
     ['Petal Pond', 'Bamboo Bridge', 'Lantern Festival', 'Blossom Temple'],
+    [
+      'Daisy Dell',
+      'Panda Park',
+      'Koi Springs',
+      'Moon Garden',
+      'Petal Fair',
+      'Lotus Hill',
+      'Rose Palace',
+    ],
   ],
   [
     'Dino Valley',
     'eggs',
     '🦕',
     ['Fern Falls', 'Raptor Run', 'Dino Gorge', 'Fossil Fort'],
+    [
+      'Egg Island',
+      'Raptor Nest',
+      'Fern Rapids',
+      'Roar Rock',
+      'Dino Dance',
+      'Claw Ridge',
+      'Rex Castle',
+    ],
   ],
   [
     'Pirate Bay',
     'doubloons',
     '🏴‍☠️',
     ['Parrot Pier', 'Shipwreck Cove', 'Skull Rock', 'Treasure Port'],
+    [
+      'Gull Port',
+      'Parrot Key',
+      'Sailor Strait',
+      'Ghost Ship',
+      'Pirate Fair',
+      'Crow’s Nest',
+      'Gold Haven',
+    ],
   ],
   [
     'Crystal Caves',
     'crystals',
     '💎',
     ['Quartz Gate', 'Ruby Tunnel', 'Mirror Lake', 'Gem Vault'],
+    [
+      'Gem Grotto',
+      'Opal Hollow',
+      'Jade Falls',
+      'Onyx Night',
+      'Ruby Revel',
+      'Quartz Peak',
+      'Gem Palace',
+    ],
   ],
   [
     'Clockwork City',
     'gears',
     '⚙️',
     ['Copper Street', 'Airship Dock', 'Bell Tower', 'Clock Palace'],
+    [
+      'Gear Wharf',
+      'Cog Alley',
+      'Steam Locks',
+      'Midnight HQ',
+      'Bell Plaza',
+      'Piston Peak',
+      'Brass Keep',
+    ],
   ],
   [
     'Moonlit Marsh',
     'lilies',
     '🪷',
     ['Lily Landing', 'Frog Hollow', 'Misty Fen', 'Moon Temple'],
+    [
+      'Reed Rest',
+      'Toad Town',
+      'Lily Locks',
+      'Wisp Woods',
+      'Moth Ball',
+      'Misty Rise',
+      'Luna Hall',
+    ],
   ],
   [
     'Sun Temple',
     'sunstones',
     '☀️',
     ['Jaguar Pass', 'Jungle Steps', 'Sun Falls', 'Golden Shrine'],
+    [
+      'Dawn Gate',
+      'Jaguar Isle',
+      'Jade Rapids',
+      'Ocelot Den',
+      'Sun Parade',
+      'Condor Peak',
+      'Solar Throne',
+    ],
   ],
   [
     'Cloud Circus',
     'juggling balls',
     '🎪',
     ['Balloon Park', 'Trapeze Tower', 'Juggler Lane', 'Big Top'],
+    [
+      'Ticket Town',
+      'Seal Cove',
+      'Hoop Run',
+      'Star Stage',
+      'Clown Fair',
+      'High Wire',
+      'Circus Crown',
+    ],
   ],
   [
     'Wild West',
     'badges',
     '🌵',
     ['Cactus Ranch', 'Canyon Run', 'Dusty Gulch', 'Star Saloon'],
+    [
+      'Pony Post',
+      'Coyote Bend',
+      'Dusty Creek',
+      'Owl Canyon',
+      'Rodeo Ring',
+      'Mesa Ridge',
+      'Gold Fort',
+    ],
   ],
   [
     'Storm Citadel',
     'bolts',
     '⚡',
     ['Spark Bridge', 'Thunder Pass', 'Storm Spire', 'Lightning Keep'],
+    [
+      'Spark Port',
+      'Bolt Hollow',
+      'Rain Rush',
+      'Dark Cloud',
+      'Flash Fair',
+      'Gale Peak',
+      'Storm Throne',
+    ],
   ],
-].map(([name, item, glyph, places], id) => ({
+].map(([name, item, glyph, places, islands], id) => ({
   id,
   name,
   item,
   glyph,
   places,
+  islands,
   background: './world' + id + '.webp',
   mask: id < 9 ? [0, 1, 2, 3, 5, 6, 4, 7, 8][id] : id + 1,
   brush: id + 2,
@@ -166,6 +330,13 @@ export const brushes = [
   world: id - 2,
   price: id < 2 ? 0 : 45 + (id - 2) * 10,
 }))
+const eyeDistance = [
+  0.413, 0.366, 0.41, 0.42, 0.385, 0.384, 0.375, 0.407, 0.393, 0.406, 0.43,
+  0.43, 0.44, 0.43, 0.43, 0.43, 0.42, 0.404, 0.412,
+]
+const eyes = [
+  61, 62, 58, 59, 56, 60, 61, 56, 56, 62, 64, 67, 68, 60, 60, 61, 63, 63, 65,
+]
 export const masks = [
   'Sky wings',
   'Flutter',
@@ -186,46 +357,31 @@ export const masks = [
   'Harlequin',
   'Ranger',
   'Thunderbird',
-].map((name, id) => {
-  const world = worlds.findIndex((w) => w.mask === id)
-  return { id, name, world, type: 'mask', price: id === 9 ? 0 : 25 + world * 5 }
-})
-export const eyes = [
-  61, 62, 58, 59, 56, 60, 61, 56, 56, 62, 64, 67, 68, 60, 60, 61, 63, 63, 65,
 ]
+  .map((name, id) => {
+    const world = worlds.findIndex((w) => w.mask === id)
+    return {
+      id,
+      name,
+      world,
+      type: 'mask',
+      kind: 'Mask',
+      file: './mask' + id + '.webp',
+      span: eyeDistance[id],
+      anchor: eyes[id] / 100,
+      price: id === 9 ? 0 : 25 + world * 5,
+    }
+  })
+  .concat(extras)
+export const worldGear = (id) => masks.filter((item) => item.world === id)
 export const chapters = [
-  [
-    'First light',
-    'Light the way',
-    'lanterns',
-    'Light a lantern for each zone.',
-  ],
-  [
-    'Hidden trail',
-    'Animal rescue',
-    'tracks',
-    'Follow the tracks to find a lost friend.',
-  ],
-  [
-    'River run',
-    'Bridge builders',
-    'planks',
-    'Gather supplies to mend the bridge.',
-  ],
-  [
-    'Midnight',
-    'Night watch',
-    'fireflies',
-    'Wake the fireflies along the trail.',
-  ],
-  ['Festival', 'Festival time', 'ribbons', 'Collect ribbons for the parade.'],
-  ['The summit', 'Summit climb', 'flags', 'Raise a flag at every checkpoint.'],
-  [
-    'Grand finale',
-    'Royal delivery',
-    'jewels',
-    'Carry the jewels to the royal vault.',
-  ],
+  ['Light the way', 'lanterns', 'Light a lantern for each zone.'],
+  ['Animal rescue', 'tracks', 'Follow the tracks to find a lost friend.'],
+  ['Bridge builders', 'planks', 'Gather supplies to mend the bridge.'],
+  ['Night watch', 'fireflies', 'Wake the fireflies along the trail.'],
+  ['Festival time', 'ribbons', 'Collect ribbons for the parade.'],
+  ['Summit climb', 'flags', 'Raise a flag at every checkpoint.'],
+  ['Royal delivery', 'jewels', 'Carry the jewels to the royal vault.'],
 ]
 export const stops = 6
 export const worldSize = chapters.length * stops
@@ -286,7 +442,7 @@ export function trip(stage) {
     game: games[0],
     finale: stop === 5,
     target,
-    name: world.name + ' · ' + chapters[chapter][0] + ' · ' + title,
+    name: world.name + ' · ' + world.islands[chapter] + ' · ' + title,
   }
 }
 export function upgrade(p) {
@@ -393,7 +549,8 @@ export function prize(p, world, first, finale, rand = Math.random) {
   let gift = null
   if (first && p.owned.length === 0 && !owns(p, themed)) gift = themed
   else if (rand() < 0.09) {
-    const available = masks.filter((m) => !owns(p, m))
+    const local = worldGear(world.id).filter((m) => !owns(p, m))
+    const available = local.length ? local : masks.filter((m) => !owns(p, m))
     gift = !owns(p, themed)
       ? themed
       : (available[Math.floor(rand() * available.length)] ?? null)
@@ -404,7 +561,7 @@ export function prize(p, world, first, finale, rand = Math.random) {
 }
 export function gearArt(item) {
   if (item.type === 'mask')
-    return `<img class="mask-art" src="./mask${item.id}.webp" alt="${item.name}">`
+    return `<img class="mask-art" data-kind="${item.kind}" src="${wearSrc(item)}" alt="${item.name}">`
   const { name, base, tuft, grip } = item
   return `<svg class="brush-art" viewBox="0 0 220 145" role="img" aria-label="${name}"><g transform="translate(28 117) rotate(-28)">
  <defs><linearGradient id="light"><stop stop-color="white" stop-opacity=".32"/><stop offset=".48" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#170844" stop-opacity=".28"/></linearGradient></defs>

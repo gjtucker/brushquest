@@ -141,7 +141,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
     if (i === 1) {
       await p.click('[data-sail="2"]')
       await p.reload()
-      assert.match(await p.textContent('.region'), /River run/)
+      assert.match(await p.textContent('.region'), /Gusty Gap/)
       await p.click('.region')
       await p.click('[data-chapter="0"]')
     } else await p.click('.finish .cta')
@@ -151,7 +151,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
       String([1, 4, 5, 0][i]),
     )
   }
-  assert.match(await p.textContent('.region'), /Ch. 2/)
+  assert.match(await p.textContent('.region'), /Island 2/)
   await p.screenshot({ path: '/tmp/chapter.jpg' })
   await p.click('.region')
   await p.click('[data-chapter="0"]')

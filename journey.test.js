@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import {
   worlds,
+  worldGear,
   brushes,
   masks,
   trip,
@@ -24,6 +25,7 @@ import {
 } from './journey.js'
 import { award, duration, adjust, daysFor, streak } from './habits.js'
 import { quest, claim, discover } from './relics.js'
+import { wearSrc } from './wearables.js'
 import { migrate } from './family.js'
 const fresh = () => {
   const p = { history: [] }
@@ -117,7 +119,7 @@ test('one payment per purchase, no duplicate gifts, per-player balances', () => 
   assert.equal(coins, 4)
   assert.equal(gift, masks[0])
   assert.equal(prize(p, worlds[0], false, true, () => 0.999).coins, 19)
-  assert.equal(prize(p, worlds[0], false, false, () => 0).gift, masks[1])
+  assert.equal(prize(p, worlds[0], false, false, () => 0).gift, masks[19])
   p.coins = it.price
   assert(buy(p, it))
   assert(owns(p, it) && !owns(q, it))
@@ -199,4 +201,45 @@ test('a companion hunt is independent for each player and world and pays once', 
   assert(!claim(p, 0))
   assert.equal(p.coins, 15)
   assert.equal(p.history.length, 0)
+})
+test('island names stay unique across maps and sessions', () => {
+  const names = new Set()
+  for (const w of worlds) {
+    assert.equal(w.islands.length, chapters.length)
+    for (const [c, name] of w.islands.entries()) {
+      assert(name && !names.has(name))
+      names.add(name)
+      assert(trip(baseFor(w.id, c)).name.includes(name))
+    }
+  }
+})
+test('ten themed wearables per world retain stable IDs and usable art', () => {
+  const names = new Set(),
+    art = new Set()
+  for (const w of worlds) {
+    const items = worldGear(w.id)
+    assert.equal(items.length, 10)
+    for (const m of items) {
+      assert.equal(m, masks[m.id])
+      assert(m.anchor > 0 && m.anchor < 1.2 && m.span > 0 && m.span < 0.5)
+      assert(!names.has(m.name))
+      names.add(m.name)
+      const src = wearSrc(m)
+      assert(!art.has(src))
+      art.add(src)
+      assert(
+        m.file
+          ? existsSync('public/' + src)
+          : src.startsWith('data:image/svg+xml'),
+      )
+    }
+    const p = fresh()
+    for (let i = 0; i < items.length; i++) {
+      const { gift } = prize(p, w, i === 0, false, () => 0)
+      assert.equal(gift.world, w.id)
+      p.mask = gift.id
+      assert.equal(gear(p, 'mask'), gift)
+    }
+    assert(items.every((m) => owns(p, m)))
+  }
 })

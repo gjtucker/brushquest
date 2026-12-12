@@ -1,3 +1,4 @@
+import { wearSrc } from './wearables.js'
 import { art, tones, companions, sparks, burst } from './magic.js'
 import {
   ChevronLeft,
@@ -18,7 +19,6 @@ import {
 } from 'lucide'
 import {
   worlds,
-  chapters,
   worldSize,
   stops,
   completed,
@@ -28,7 +28,6 @@ import {
   gear,
   nextStage,
   baseFor,
-  eyes,
   crossings,
   requiredStops,
   nextRegions,
@@ -53,7 +52,6 @@ const neighbors = [
 ]
 const lands = (w) => [terrain[w.id], ...neighbors[terrain[w.id]]]
 const xy = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px'
-const titles = chapters.map(([title]) => title)
 const camps = [0, 1, 2, 3, 4, 4, 5]
 const buildings = [
   'Base camp',
@@ -67,7 +65,7 @@ const buildings = [
 const stories = [
   '',
   'My friends rest inside this tree. Choose one to travel with you!',
-  'Bring your coins to the trading post for a new brush or mask.',
+  'Bring your coins to the trading post for a new brush or AR gear.',
   'Want to see how the brush moves? I can show you the secret of all six zones.',
   'Every badge you earn makes a star shine a little brighter. Let’s see yours!',
   'From here we can see all 18 worlds. Where shall we fly next?',
@@ -150,7 +148,7 @@ export function mapScreen({
         ? './art/baby' + (player.costume - 6) + '.webp'
         : './friend' + player.costume + '.webp'
       : './finn.webp'
-  let current, chapter, view, focus, visitor
+  let current, titles, chapter, view, focus, visitor
   const count = (base, n) =>
     Array.from({ length: n }, (_, i) => done.has(base + i)).filter(Boolean)
       .length
@@ -167,10 +165,10 @@ export function mapScreen({
   function regions() {
     popup(
       worlds[current].name,
-      `<p>Visit any island. Follow the trails to open new brushing quests.</p><div class="chapters">${chapters
-        .map(([name], i) => {
+      `<p>Visit any island. Follow the trails to open new brushing quests.</p><div class="chapters">${titles
+        .map((name, i) => {
           const n = baseFor(current, i)
-          return `<button class="secondary" aria-pressed="${i === chapter}" data-chapter="${i}">${i + 1}. ${name}<span>${accessible(done, n) ? count(n, stops) + '/6' : icon(Lock, 16)}</span></button>`
+          return `<button class="secondary" aria-pressed="${i === focus}" data-chapter="${i}">${i + 1}. ${name}<span>${accessible(done, n) ? count(n, stops) + '/6' : icon(Lock, 16)}</span></button>`
         })
         .join(
           '',
@@ -278,7 +276,7 @@ export function mapScreen({
   function updateLabel(c) {
     const n = baseFor(current, c)
     $('.region').innerHTML =
-      'Ch. ' +
+      'Island ' +
       (c + 1) +
       ' · ' +
       titles[c] +
@@ -385,11 +383,13 @@ export function mapScreen({
       .join('')
   }
   function draw(id) {
+    const wholeMap = $('.map-port')?.classList.contains('chart')
     modal.close()
     view?.close()
     current = (id + worlds.length) % worlds.length
     const w = worlds[current],
       q = quest(player, current)
+    titles = w.islands
     let c =
       player.routes?.[current] ??
       (Math.floor(player.mapBase / worldSize) === current
@@ -425,7 +425,7 @@ export function mapScreen({
     main.innerHTML = `<section class="realm">
       <div class="map-port" tabindex="0" aria-label="Explore ${w.name}. Drag or use arrow keys to pan. Use plus or minus to zoom.">
         <div class="terrain">${landscape}${roads(done, current)}${towns}
-          <div class="roamer"><span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + eyes[mask.id] + '%" src="./mask' + mask.id + '.webp" alt="">' : ''}</span></div>
+          <div class="roamer"><span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + mask.anchor * 100 + '%;width:' + 21.5 / mask.span + '%" src="' + wearSrc(mask) + '" alt="">' : ''}</span></div>
         </div>
       </div>
       ${sparks(17)}
@@ -456,6 +456,7 @@ export function mapScreen({
       $('#overview-map').setAttribute('aria-pressed', String(z < 0.39))
     })
     choose(c)
+    if (wholeMap) view.overview()
     updateHunt()
     $('.atlas-link').onclick = atlas
     $('.region').onclick = regions
@@ -465,7 +466,7 @@ export function mapScreen({
     $('#zoomin').onclick = () => view.zoom(1.32)
     $('#zoomout').onclick = () => view.zoom(1 / 1.32)
     $('#overview-map').onclick = () =>
-      port.classList.contains('chart') ? visit(chapter) : view.overview()
+      port.classList.contains('chart') ? visit(focus) : view.overview()
     $('#locate').onclick = () => visit(chapter)
     document.querySelectorAll('.identity .round').forEach(
       (b, i) =>

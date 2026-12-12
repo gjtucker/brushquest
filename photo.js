@@ -36,7 +36,7 @@ export function photoBooth({ player, gift, modal, popup, friendPath, chime }) {
     booth.innerHTML = `<p>Hold up your toothbrush and smile!</p>
     <div class="mirror"><video muted playsinline></video><b class="ring" hidden></b><b class="shutter"></b></div>
     <p role="status">Waiting for the camera…</p>
-    <select aria-label="Photo mask">${masks
+    <select aria-label="Photo gear">${masks
       .filter((m) => owns(player, m))
       .map(
         (m) =>
@@ -53,8 +53,7 @@ export function photoBooth({ player, gift, modal, popup, friendPath, chime }) {
     stream = camera(view)
     stream.timed = true
     view.append(sticker)
-    const dress = () =>
-      stream.mask('./mask' + selected.id + '.webp', selected.id)
+    const dress = () => stream.wear(selected)
     dress()
     if (player.costume >= 0 && player.costume != null)
       stream.costume(friendPath(player.costume))
@@ -76,12 +75,12 @@ export function photoBooth({ player, gift, modal, popup, friendPath, chime }) {
     timer = setInterval(() => {
       info.textContent =
         stream.effects === 'loading'
-          ? 'Getting your mask ready…'
+          ? 'Getting your gear ready…'
           : stream.effects === 'unavailable'
-            ? 'Masks unavailable. You can still take a photo.'
+            ? 'AR gear unavailable. You can still take a photo.'
             : stream.hasFace
               ? 'Ready!'
-              : 'Look at the camera to wear your mask.'
+              : 'Look at the camera to wear your gear.'
     }, 200)
     snap.disabled = false
     snap.onclick = () => {

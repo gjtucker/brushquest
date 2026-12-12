@@ -391,3 +391,66 @@ dialog.photo-window {
     letter-spacing: 0;
   }
 }
+
+/* Keep each world's wearable collection together on one shelf. */
+.page.shop {
+  max-width: 1000px;
+}
+.shop .stock-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.shop .stock .card > :first-child {
+  height: clamp(96px, 14svh, 146px);
+}
+.stock .card strong {
+  font-size: clamp(17px, 2.2vw, 22px);
+  line-height: 1.12;
+}
+.stock .card small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  margin-top: auto;
+}
+.stock .card small img {
+  width: 22px;
+  height: 22px;
+}
+.gear-page select {
+  width: min(320px, 96%);
+  text-align: center;
+}
+.try-camera {
+  gap: 7px;
+}
+.try-camera:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.fitting {
+  margin-block: 8px;
+}
+.mask-art:is([data-kind='Goggles'], [data-kind='Face paint']) {
+  transform: scale(1.17);
+}
+.mask-art[data-kind='Face paint'] {
+  transform: scale(1.35) translateY(-9%);
+}
+@media (max-width: 800px) {
+  .shop .stock-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .shop .stock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .shop .stock .card {
+    padding: 6px 4px 12px;
+  }
+  .shop .stock .card > :first-child {
+    height: 96px;
+  }
+}

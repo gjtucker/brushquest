@@ -1,5 +1,5 @@
 import { sight } from './sight.js'
-import { eyes } from './journey.js'
+import { wearSrc } from './wearables.js'
 import { ovalWidth, framing } from './readiness.js'
 import { markerDetector } from './tracker.js'
 
@@ -16,16 +16,52 @@ export function camera(view) {
   mask.className = 'hat'
   mask.hidden = true
   mask.alt = ''
-  let maskId,
+  let worn,
     timed = false
-  // Image-specific centers of the eye cutouts, in fractions of the full sprite.
-  const eyeY = eyes.map((y) => y / 100)
-  const eyeDistance = [
-    0.413, 0.366, 0.41, 0.42, 0.385, 0.384, 0.375, 0.407, 0.393, 0.406, 0.43,
-    0.43, 0.44, 0.43, 0.43, 0.43, 0.42, 0.404, 0.412,
-  ]
-  function maskScale(f) {
-    return f.eyeSpan / eyeDistance[maskId]
+  // Live video and saved photos share the same eye-relative placement.
+  function outfit(f, aspect) {
+    const layers = []
+    if (hat.hasAttribute('src')) {
+      // A companion rides beside headgear so the two do not cover each other.
+      const side = worn && !['Mask', 'Face paint'].includes(worn.kind)
+      layers.push({
+        img: hat,
+        x: f.center + (side ? 0.58 : 0) * f.width,
+        y: f.eyes + (side ? 0.13 : -0.15) * f.width * aspect,
+        width: f.width * (side ? 0.4 : 0.74),
+        anchor: 0.87,
+      })
+    }
+    if (worn) {
+      const { span, anchor } = worn
+      const width = f.eyeSpan / span
+      // Allow tall hats to fit in the available space above the eyes.
+      // Keep their brim width even when the camera is in landscape.
+      const height =
+        worn.kind === 'Hat'
+          ? Math.max(
+              0.7 * width,
+              Math.min(width, (f.eyes - 0.025) / (aspect * anchor)),
+            )
+          : width
+      layers.push({ img: mask, x: f.center, y: f.eyes, width, height, anchor })
+    }
+    return layers
+  }
+  function position(f, aspect) {
+    for (const { img, x, y, width, height = width, anchor } of outfit(
+      f,
+      aspect,
+    )) {
+      img.style.aspectRatio = String(width / height)
+      img.style.objectFit = 'fill'
+      img.style.width = width * 100 + '%'
+      img.style.left = x * 100 + '%'
+      img.style.top = y * 100 + '%'
+      img.style.transformOrigin = '50% ' + anchor * 100 + '%'
+      img.style.transform =
+        'translate(-50%,-' + anchor * 100 + '%) rotate(' + f.angle + 'rad)'
+    }
   }
   view.append(hat, mask)
   let tracker
@@ -66,23 +102,7 @@ export function camera(view) {
         if (f) {
           seen = time
           face = f
-          if (mask.hasAttribute('src')) {
-            mask.style.width = maskScale(f) * 100 + '%'
-            mask.style.left = f.center * 100 + '%'
-            mask.style.top = f.eyes * 100 + '%'
-            mask.style.transformOrigin = '50% ' + eyeY[maskId] * 100 + '%'
-            mask.style.transform =
-              'translate(-50%,-' +
-              eyeY[maskId] * 100 +
-              '%) rotate(' +
-              f.angle +
-              'rad)'
-          }
-          hat.style.left = f.center * 100 + '%'
-          hat.style.top = (f.eyes - (0.15 * f.width * w) / h) * 100 + '%'
-          hat.style.width = f.width * 74 + '%'
-          hat.style.transform =
-            'translate(-50%,-87%) rotate(' + f.angle + 'rad)'
+          position(f, w / h)
         }
       } catch {
         failed = true
@@ -145,10 +165,11 @@ export function camera(view) {
           })
       }
     },
-    mask(src, id) {
-      maskId = id
-      if (src) mask.src = src
+    wear(item) {
+      worn = item
+      if (item) mask.src = wearSrc(item)
       else mask.removeAttribute('src')
+      if (face) position(face, canvas.width / canvas.height)
     },
     costume(src) {
       if (src) hat.src = src
@@ -200,19 +221,24 @@ export function camera(view) {
       ctx.scale(-1, 1)
       ctx.drawImage(video, 0, 0)
       ctx.setTransform(1, 0, 0, 1, 0, 0)
-      if (face && !hat.hidden && hat.naturalWidth) {
-        const size = 0.74 * face.width * w
-        ctx.translate(face.center * w, face.eyes * h - 0.15 * face.width * w)
-        ctx.rotate(face.angle)
-        ctx.drawImage(hat, -size * 0.5, -size * 0.87, size, size)
-      }
-      if (face && !mask.hidden && mask.naturalWidth && maskId != null) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0)
-        const size = maskScale(face) * w
-        ctx.translate(face.center * w, face.eyes * h)
-        ctx.rotate(face.angle)
-        ctx.drawImage(mask, -size * 0.5, -size * eyeY[maskId], size, size)
-      }
+      if (face)
+        for (const { img, x, y, width, height = width, anchor } of outfit(
+          face,
+          w / h,
+        )) {
+          if (img.hidden || !img.complete || !img.naturalWidth) continue
+          const size = width * w
+          ctx.setTransform(1, 0, 0, 1, 0, 0)
+          ctx.translate(x * w, y * h)
+          ctx.rotate(face.angle)
+          ctx.drawImage(
+            img,
+            -size * 0.5,
+            -height * w * anchor,
+            size,
+            height * w,
+          )
+        }
       ctx.resetTransform()
       if (preview) return picture
       const a = document.createElement('a')
