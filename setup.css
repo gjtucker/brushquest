@@ -1,0 +1,239 @@
+body:has(.setup) main {
+  padding: max(22px, env(safe-area-inset-top)) 14px
+    max(20px, env(safe-area-inset-bottom));
+}
+.setup {
+  width: min(745px, 100%);
+  gap: 12px;
+  padding-top: 14px;
+}
+.setup h2 {
+  font-size: clamp(27px, 5svh, 48px);
+}
+.setup #instruction {
+  font-size: clamp(15px, 2.35svh, 20px);
+  margin: 0;
+  text-wrap: balance;
+  text-shadow: 0 2px 5px #041347;
+}
+.setup .mirror,
+.setup:has(#ar:not([hidden])) .mirror {
+  width: min(100%, calc(44svh * var(--ratio)));
+  max-height: none;
+  margin: 3px auto;
+  isolation: isolate;
+  box-shadow:
+    0 0 0 3px #a2d6ff,
+    0 12px 22px #03124b88;
+}
+.aim {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--oval, 41%);
+  aspect-ratio: 0.785;
+  border-radius: 50%;
+  border: 3px dashed #fff;
+  box-shadow:
+    0 0 0 80vmax #05173766,
+    inset 0 0 12px #11316e66;
+}
+.aim.aligned {
+  border: 3px solid #5affe1;
+  box-shadow:
+    0 0 0 80vmax #05173748,
+    0 0 18px #35ffe8;
+}
+.setup .ring {
+  z-index: 2;
+}
+.count:not([hidden]) {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 4%;
+  top: 7%;
+  z-index: 3;
+  width: clamp(46px, 8svh, 90px);
+  aspect-ratio: 1;
+  color: #17336b;
+  background: linear-gradient(#fff9a7, #ffad0c);
+  font: 700 clamp(36px, 6svh, 64px) var(--head);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px white,
+    0 0 26px #ffdf59;
+}
+.pick-brush:not([hidden]) {
+  display: flex;
+  gap: 4px;
+  background: #081e5dce;
+  padding: 5px;
+  border-radius: 30px;
+  border: 1px solid #87b9ff99;
+}
+.pick-brush button,
+#auto {
+  font: 600 17px var(--head);
+  border-radius: 30px;
+  padding: 9px 16px;
+}
+.pick-brush [aria-pressed='true'] {
+  background: linear-gradient(#acfffa, #39e1ce);
+  color: #112467;
+}
+.setup #status {
+  margin: 0;
+  font-size: clamp(16px, 2.4svh, 22px);
+  text-shadow:
+    0 2px 5px #02134a,
+    0 0 8px #031648;
+  text-wrap: balance;
+}
+.setup .cta {
+  padding: 11px 39px;
+  font-size: 24px;
+}
+.setup .link {
+  margin: 0;
+}
+.setup #vision:not(:empty) {
+  margin: 0;
+}
+#auto {
+  padding: 7px 15px;
+  background: #081e5dc9;
+  display: flex;
+  gap: 8px;
+  font-size: 15px;
+}
+#auto:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a1a9c7;
+}
+#auto[aria-pressed='true']:before {
+  background: #52ffd0;
+  box-shadow: 0 0 8px #52ffd0;
+}
+.setup #ar button[hidden] {
+  display: none;
+}
+.setup #ar button {
+  background: #071c61df;
+}
+@media (max-width: 600px), (max-height: 710px) {
+  .setup {
+    gap: 9px;
+    padding-top: 50px;
+  }
+  .setup h2 {
+    font-size: 30px;
+  }
+  .setup .mirror,
+  .setup:has(#ar:not([hidden])) .mirror {
+    width: min(100%, calc(39svh * var(--ratio)));
+  }
+  .pick-brush button {
+    font-size: 15px;
+    padding: 10px;
+  }
+  .setup #ar button {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+@media (max-height: 510px) and (min-aspect-ratio: 14/10) {
+  body:has(.setup) main {
+    padding-top: 68px;
+  }
+  .setup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    padding-top: 0;
+  }
+  .setup h2,
+  .setup #instruction {
+    display: none;
+  }
+  .setup .mirror,
+  .setup:has(#ar:not([hidden])) .mirror {
+    grid-area: 1/1/7/2;
+    width: min(100%, calc(66svh * var(--ratio)));
+  }
+  .setup #ar {
+    grid-column: 1/-1;
+  }
+}
+#auto {
+  color: white;
+}
+body:has(.setup)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#0a1d630d, #08195a25 46%, #0b195dbb 84%);
+  z-index: -1;
+}
+.setup #status {
+  padding: 6px 16px;
+  background: #06194fc9;
+  border-radius: 18px;
+  font-size: clamp(15px, 2.2svh, 20px);
+}
+.setup .cta:disabled {
+  opacity: 0.78;
+}
+.setup .link {
+  font-size: 16px;
+  padding: 5px 9px;
+}
+@media (max-width: 600px) {
+  .setup #ar {
+    gap: 4px;
+  }
+  .setup #ar button {
+    font-size: 13px;
+    padding: 11px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog button:enabled:hover,
+  .setup button:enabled:hover {
+    transform: none;
+  }
+}
+@media (min-width: 601px) and (min-height: 511px) {
+  .setup {
+    gap: 9px;
+    padding-top: 0;
+  }
+  .setup:has(#ar:not([hidden])) .mirror {
+    width: min(100%, calc(39svh * var(--ratio)));
+  }
+}
+.demo:not(.inspecting) .spin-control,
+.demo.inspecting :is(.surfaces, .demo-nav, #hint),
+.demo:not(:has(canvas)) .inspect {
+  display: none;
+}
+.demo .spin-control {
+  max-width: 370px;
+}
+.spin-control label {
+  gap: 16px;
+  margin: 0 auto 10px;
+}
+.spin-control input {
+  flex: 1;
+  min-width: 0;
+}
+.demo .inspect {
+  padding: 11px 20px;
+  font-size: 17px;
+}

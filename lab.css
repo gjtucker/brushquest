@@ -1,0 +1,144 @@
+dialog.lab {
+  width: min(822px, 96vw);
+  padding: 24px;
+  gap: 15px;
+}
+.lab .experiment {
+  display: grid;
+  width: 100%;
+  gap: 16px;
+}
+.lab .bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(250px, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.lab canvas {
+  width: 100%;
+  border-radius: 20px;
+}
+.measure {
+  display: grid;
+  gap: 15px;
+  text-align: left;
+}
+.measure h3 {
+  font-size: 22px;
+}
+.measure small {
+  color: #97f7ff;
+  font-size: 14px;
+}
+.lab .results div {
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid #ffffff24;
+}
+.lab .results strong {
+  color: #fff4ac;
+}
+.lab .controls,
+.lab .key {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.lab .controls label {
+  width: auto;
+}
+.lab input,
+.lab select {
+  font: inherit;
+  padding: 8px;
+  color: white;
+  border-radius: 12px;
+  border: 1px solid #80bcff;
+  background: #0b2356;
+  height: 42px;
+}
+.lab input {
+  width: 114px;
+}
+.lab button:not(.close) {
+  padding: 12px 18px;
+  font-size: 18px;
+}
+.lab .key span:before {
+  content: '';
+  display: inline-block;
+  margin-right: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffed79;
+}
+.lab .key span:nth-child(2):before {
+  background: #43ffca;
+}
+.lab .key span:nth-child(3):before {
+  background: #ff7af0;
+}
+.lab p {
+  font-size: 14px;
+}
+@media (max-width: 655px) {
+  dialog.lab {
+    padding: 32px 14px 18px;
+  }
+  .lab .bench {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .lab canvas {
+    max-width: 340px;
+    justify-self: center;
+  }
+  .lab .controls,
+  .lab .key {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .lab input {
+    width: 78px;
+  }
+  .lab .experiment,
+  .measure {
+    gap: 9px;
+  }
+  .lab .results div {
+    padding: 4px 0;
+  }
+  .lab button:not(.close) {
+    font-size: 15px;
+    padding: 10px;
+  }
+  .lab .key {
+    grid-row: 2;
+  }
+}
+dialog.lab button:enabled:hover {
+  transform: none;
+  filter: brightness(1.1);
+}
+.lab #facecheck {
+  width: 19px;
+  height: 19px;
+}
+.lab .scrub {
+  font-size: 14px;
+}
+.lab .scrub[hidden] {
+  display: none;
+}
+.lab .scrub input {
+  flex: 1;
+  height: 14px;
+  min-width: 0;
+}

@@ -1,0 +1,221 @@
+/* Only the active camera session uses the full viewport. */
+body:has(.live-view) {
+  --edge: clamp(12px, 2.6vmin, 30px);
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --rail: max(
+    var(--edge),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  --control: clamp(42px, 6vmin, 52px);
+  --hud: linear-gradient(130deg, #093771eb, #031f54ed);
+  overflow: hidden;
+}
+body:has(.live-view) main {
+  min-height: 0;
+  height: 100dvh;
+  padding: 0;
+}
+.live-view {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.live-view .mirror {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100vw, calc(100dvh * var(--ratio)));
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.live-view.fit .mirror {
+  width: min(100vw, calc(100dvh * var(--ratio)));
+}
+body:has(.live-view) header {
+  position: fixed;
+  top: var(--top);
+  right: var(--rail);
+  left: auto;
+  height: var(--control);
+  padding: 0;
+}
+.live-view ~ .exit,
+.framing {
+  position: fixed;
+  top: var(--top);
+  left: var(--rail);
+  z-index: 2;
+}
+.live-view ~ .framing {
+  left: auto;
+  right: var(--rail);
+  top: calc(var(--top) + var(--control) + 10px);
+}
+body:has(.live-view) :is(#sound, .exit, .framing),
+.live-view ~ .game,
+.live-view ~ .game .readout {
+  background: var(--hud);
+  box-shadow: 0 5px 18px #00163d30;
+  border: 1px solid #d0f7ff5e;
+}
+body:has(.live-view) :is(#sound, .exit, .framing) {
+  width: var(--control);
+  height: var(--control);
+}
+.live-view ~ .game {
+  position: fixed;
+  bottom: var(--bottom);
+  display: grid;
+  grid-template-columns: clamp(132px, 18vw, 192px) 1fr auto;
+  grid-template-rows: auto auto auto;
+  width: min(680px, 100% - 2 * var(--rail));
+  padding: 12px 22px 12px 10px;
+  column-gap: 12px;
+  border-radius: 32px;
+  text-align: left;
+  align-items: center;
+}
+.live-view ~ .game :is(.readout, .segments, .collect) {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: min(430px, 100vw - 2 * (var(--rail) + var(--control) + 8px));
+}
+.live-view ~ .game .readout {
+  top: var(--top);
+  height: calc(var(--control) + 17px);
+  padding: 0 20px 16px;
+  font-size: 20px;
+  border-radius: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.live-view ~ .game #mode,
+.live-view ~ .game .collect span {
+  display: none;
+}
+.live-view ~ .game .collect {
+  top: var(--top);
+  height: var(--control);
+  justify-content: center;
+  padding: 0;
+}
+.live-view ~ .game .segments {
+  top: calc(var(--top) + var(--control));
+  padding: 0 20px;
+  gap: 5px;
+}
+.live-view ~ .game .segments div {
+  background: #c4e5ff4d;
+  height: 6px;
+}
+.live-view ~ .game .scene {
+  grid-area: 1 / 1 / 4 / 2;
+  margin: 0;
+}
+.live-view ~ .game .model {
+  height: clamp(104px, 16dvh, 140px);
+}
+.live-view ~ .game .target {
+  align-self: end;
+  justify-content: start;
+  gap: 10px;
+}
+.live-view ~ .game #zone {
+  font-size: clamp(24px, 3.5vw, 33px);
+}
+.live-view ~ .game .teeth {
+  padding: 4px;
+  border-radius: 9px;
+}
+.live-view ~ .game .teeth i {
+  width: 5px;
+  height: 10px;
+}
+.live-view ~ .game #tip {
+  margin: 0;
+  font-size: 18px;
+}
+.live-view ~ .game #status {
+  justify-content: start;
+  align-self: start;
+  margin: 0;
+  font-size: 16px;
+}
+.live-view ~ .game .pause {
+  grid-area: 1 / 3 / 4 / 4;
+  padding: 14px 20px;
+  background: var(--mint);
+  color: var(--ink);
+}
+@media (max-width: 700px), (max-height: 510px) {
+  .live-view ~ .game {
+    grid-template-columns: clamp(76px, 24vw, 128px) 1fr 44px;
+    column-gap: 6px;
+    padding: 10px 10px 10px 4px;
+    border-radius: 24px;
+    width: min(470px, 100% - 2 * var(--rail));
+  }
+  .live-view ~ .game .teeth {
+    display: none;
+  }
+  .live-view ~ .game #zone {
+    font-size: 23px;
+  }
+  .live-view ~ .game #tip {
+    font-size: 15px;
+  }
+  .live-view ~ .game #status {
+    font-size: 14px;
+  }
+  .live-view ~ .game .model {
+    height: clamp(68px, 22vw, 96px);
+  }
+  .live-view ~ .game .pause {
+    font-size: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .live-view ~ .game .readout,
+  .live-view ~ .game .collect {
+    font-size: clamp(13px, 3.8vw, 17px);
+  }
+  .live-view ~ .game .readout,
+  .live-view ~ .game .segments {
+    padding-inline: 12px;
+  }
+  .live-view ~ .game .readout > span {
+    gap: 4px;
+  }
+  .live-view ~ .game .readout svg {
+    width: 18px;
+  }
+}
+@media (max-width: 360px) {
+  .live-view ~ .game .readout svg:first-child:not(.lucide-star) {
+    display: none;
+  }
+  .live-view ~ .game #tip,
+  .live-view ~ .game #status {
+    font-size: 13px;
+  }
+}
+@media (max-height: 510px) {
+  .live-view ~ .game .model {
+    height: 65px;
+  }
+  .live-view ~ .game {
+    padding-block: 6px;
+    grid-template-columns: 100px 1fr 44px;
+  }
+  .live-view ~ .game #zone {
+    font-size: 20px;
+  }
+}

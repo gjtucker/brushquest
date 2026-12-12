@@ -1,0 +1,598 @@
+body.in-world:before {
+  background:
+    linear-gradient(#04184d70, transparent 41%, transparent 67%, #0e245c92),
+    var(--world) center/100% 100% no-repeat;
+}
+body.in-world:is(.show-finish, .playing):before {
+  background:
+    linear-gradient(#03225988, #03205877),
+    var(--world) center/cover;
+}
+body:has(.journey) main {
+  padding: 0;
+}
+.journey {
+  width: 100%;
+  height: calc(100svh - var(--header));
+  min-height: 500px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.world-heading {
+  position: relative;
+  margin-top: 1svh;
+  z-index: 2;
+}
+.atlas-link {
+  font-size: 16px;
+  border-radius: 40px;
+  color: #fff;
+  background: #072b6e80;
+  border: var(--border);
+  padding: 7px 15px;
+  gap: 9px;
+  backdrop-filter: blur(8px);
+}
+.world-switch {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  margin-top: 6px;
+}
+.world-switch h1 {
+  font-size: clamp(46px, min(8.1svh, 6.7vw), 88px);
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 4px 0 #123a9499,
+    0 6px 22px #012e74c4;
+}
+.world-switch .round {
+  width: 44px;
+  height: 44px;
+  background-color: #08327880;
+}
+.trail {
+  width: min(94vw, 156svh, 1600px);
+  height: 60%;
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  container-type: inline-size;
+}
+.trail > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px #041a7766);
+}
+.trail > svg path {
+  stroke: white;
+  stroke-width: clamp(5px, 0.48vw, 9px);
+  stroke-dasharray: 4 15;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.tall-line {
+  display: none;
+}
+.isle {
+  display: block;
+  position: absolute;
+  width: 16%;
+  aspect-ratio: 1;
+  margin-left: -8%;
+  padding: 0;
+  filter: drop-shadow(0 16px 10px #0a1c5c38);
+  animation: soar 5s ease-in-out infinite;
+}
+.isle.current {
+  width: 19%;
+  margin-left: -9.5%;
+}
+.stop0 {
+  left: 9.8%;
+  top: 63%;
+}
+.stop1 {
+  left: 30%;
+  top: 32%;
+  animation-delay: -2s;
+}
+.stop2 {
+  left: 50%;
+  top: 61%;
+  animation-delay: -3s;
+}
+.stop3 {
+  left: 70%;
+  top: 31.25%;
+  animation-delay: -1s;
+}
+.treasure {
+  left: 90.4%;
+  top: 56.25%;
+  width: 18%;
+  margin-left: -9%;
+  animation-delay: -4s;
+}
+.rock,
+.medal,
+.traveller,
+.chest,
+.treasure b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.rock {
+  width: 100%;
+  left: 0;
+  top: -29%;
+  pointer-events: none;
+}
+.medal {
+  width: 40%;
+  left: 30%;
+  bottom: 92%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #628fdf, #213577);
+  box-shadow:
+    inset 0 4px 2px #fff6,
+    0 0.1em #14276b,
+    0 0.21em 0.2em #092a6877;
+  border: 0.08em solid #bedfff;
+  color: #fff;
+  font: 600 3.5cqw/1 var(--head);
+  text-shadow: 0 3px #0f2e7877;
+  transition: scale 0.2s;
+}
+.medal small {
+  width: 45%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #112e66;
+  border: 2px solid #cfecff;
+  border-radius: 50%;
+  position: absolute;
+  bottom: -19%;
+  right: -8%;
+}
+.medal svg {
+  width: 55%;
+  height: 55%;
+}
+.medal small svg {
+  width: 63%;
+  height: 63%;
+}
+.current .medal,
+.cleared .medal {
+  background: linear-gradient(#74ffdf, #08caaa);
+  color: #073966;
+  border-color: #fff;
+  box-shadow:
+    inset 0 4px 4px #fff8,
+    0 0.115em #00888d,
+    0 0.15em 0.22em #0c376666;
+  text-shadow: 0 2px #afffeb;
+  font-size: 4.2cqw;
+}
+.current .medal {
+  outline: 0.08em solid #ffcf36;
+  box-shadow:
+    0 0 27px 8px #ffe865ab,
+    0 0.16em #ca8710;
+}
+.traveller {
+  width: 90%;
+  height: auto;
+  bottom: 126%;
+  left: 0;
+  z-index: 1;
+  transform: rotate(-6deg);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px #013f8580);
+  animation: float 3.8s ease-in-out infinite;
+}
+.chest {
+  width: 68%;
+  bottom: 88%;
+  left: 16%;
+  filter: drop-shadow(0 9px 6px #42260066) drop-shadow(0 0 14px #ffdf5f);
+  transition: scale 0.2s;
+}
+.treasure b {
+  left: 38%;
+  bottom: 89%;
+  width: 24%;
+  aspect-ratio: 1;
+  background: #14caae;
+  border-radius: 50%;
+  border: 3px solid white;
+}
+@media (hover: hover) {
+  .isle:hover .medal,
+  .isle:hover .chest {
+    scale: 1.12;
+  }
+}
+@keyframes soar {
+  0%,
+  100% {
+    transform: translateY(1%);
+  }
+  50% {
+    transform: translateY(-1.5%);
+  }
+}
+.map-actions {
+  position: relative;
+  padding-bottom: clamp(12px, 3svh, 50px);
+}
+.map-actions .cta {
+  font-size: clamp(24px, 3.5svh, 34px);
+  border: 2px solid #d4fff8;
+  padding: 0.64em 1.58em;
+}
+.map-actions .link {
+  margin-top: 14px;
+  text-shadow:
+    0 2px 6px #061057,
+    0 1px 4px #092b6c;
+}
+.links {
+  justify-content: center;
+}
+.gear-page .surfaces {
+  max-width: 440px;
+}
+.gear-page {
+  padding-top: 10px;
+}
+.gear-page .card {
+  overflow: hidden;
+}
+.gear-page .card.worn {
+  background: linear-gradient(140deg, #0d698e, #063874);
+  box-shadow: inset 0 0 0 3px var(--mint);
+  color: white;
+}
+.gear-page .card.worn small {
+  color: var(--mint);
+}
+.gear-page .card :is(.brush-art, .mask-art) {
+  width: 82%;
+  height: clamp(92px, 14vh, 136px);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 5px #01185199);
+}
+.gear-page .card.locked :is(.brush-art, .mask-art) {
+  filter: grayscale(0.45);
+  opacity: 0.72;
+}
+.gear-preview {
+  height: clamp(120px, 23vh, 215px);
+  width: 95%;
+}
+.gear-preview > * {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px #00184e70);
+}
+dialog.atlas-window {
+  width: min(740px, 96vw);
+}
+.atlas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.atlas button {
+  position: relative;
+  aspect-ratio: 1.55;
+  background-size: cover;
+  background-position: center;
+  border-radius: 19px;
+  font: 600 20px var(--head);
+  align-items: end;
+  padding: 10px 4px;
+  box-shadow: 0 5px 10px #00154055;
+}
+.atlas small {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--glass);
+  padding: 6px 8px;
+  font-size: 14px;
+}
+@media (max-width: 940px) and (min-width: 791px) {
+  header {
+    padding-inline: 2%;
+  }
+  nav a {
+    padding: 10px 11px;
+  }
+  header .round {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 790px) {
+  .journey {
+    height: calc(100svh - var(--header) - 83px);
+    min-height: 480px;
+  }
+  .world-heading {
+    margin-top: 0;
+  }
+  .world-switch .round {
+    width: 37px;
+    height: 37px;
+  }
+  .map-actions {
+    padding-bottom: 0;
+  }
+  .map-actions .link {
+    margin-top: 8px;
+  }
+  .map-actions .cta {
+    padding: 14px 34px;
+  }
+  nav a {
+    font-size: 14px;
+    gap: 6px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .journey {
+    min-height: 565px;
+  }
+  body.in-world:before {
+    background:
+      linear-gradient(#05195f66, transparent 48%, #14267491),
+      var(--world) center/auto 100% no-repeat;
+  }
+  .world-switch h1 {
+    font-size: min(9.5vw, 6svh);
+  }
+  .world-switch {
+    gap: 12px;
+  }
+  .atlas-link {
+    font-size: 14px;
+    padding: 5px 12px;
+  }
+  .trail {
+    height: calc(100% - 195px);
+    width: min(98vw, 62svh);
+    top: 89px;
+  }
+  .wide-line {
+    display: none;
+  }
+  .tall-line {
+    display: block;
+  }
+  .isle,
+  .isle.current {
+    width: 29%;
+    margin-left: -14.5%;
+  }
+  .stop0 {
+    left: 23%;
+    top: 81.33%;
+  }
+  .stop1 {
+    left: 71.5%;
+    top: 66.83%;
+  }
+  .stop2 {
+    left: 28%;
+    top: 44.33%;
+  }
+  .stop3 {
+    left: 74.5%;
+    top: 31.66%;
+  }
+  .treasure {
+    left: 28.5%;
+    top: 15%;
+  }
+  .medal,
+  .current .medal,
+  .cleared .medal {
+    font-size: 7cqw;
+  }
+  .traveller {
+    width: 88%;
+    bottom: 116%;
+    left: -48%;
+  }
+  .current .traveller[src*='friend'] {
+    width: 62%;
+    bottom: 125%;
+    left: 0;
+  }
+  .stop3 .traveller,
+  .stop1 .traveller {
+    left: 49%;
+    transform: scaleX(-1);
+  }
+  .chest {
+    width: 63%;
+    left: 18%;
+  }
+  .trail > svg path {
+    stroke-width: 5px;
+    stroke-dasharray: 3 11;
+  }
+}
+@media (max-width: 580px) {
+  .atlas {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atlas button {
+    font-size: 16px;
+  }
+  .map-actions .link {
+    font-size: 15px;
+  }
+  .world-switch h1 {
+    font-size: min(9.1vw, 5.6svh);
+  }
+  .world-heading {
+    margin-top: 4px;
+  }
+  .traveller {
+    left: -33%;
+  }
+  .gear-page .surfaces button {
+    padding: 10px 5px;
+  }
+}
+@media (max-height: 720px) and (max-aspect-ratio: 1/1) {
+  .journey {
+    min-height: 500px;
+  }
+  .trail {
+    height: calc(100% - 166px);
+    top: 83px;
+    width: min(93vw, 54svh);
+  }
+  .world-heading {
+    margin: 0;
+  }
+  .world-switch h1 {
+    font-size: 30px;
+  }
+  .world-switch {
+    margin-top: 3px;
+  }
+  .map-actions .cta {
+    padding: 11px 32px;
+    font-size: 21px;
+  }
+  .map-actions .link {
+    padding-block: 7px;
+  }
+}
+.traveller > img:first-child {
+  display: block;
+  width: 100%;
+}
+.traveller .hero-mask {
+  position: absolute;
+  left: 59%;
+  top: 36%;
+  width: 55%;
+  transform-origin: 50% var(--eyes);
+  transform: translate(-50%, calc(-1 * var(--eyes))) rotate(-12deg);
+}
+.traveller.buddy {
+  width: 62%;
+  left: 18%;
+  bottom: 122%;
+}
+@media (min-aspect-ratio: 1/1) {
+  .stop1 .traveller {
+    left: -51%;
+    bottom: 107%;
+    width: 78%;
+  }
+  .stop3 .traveller {
+    left: 69%;
+    bottom: 110%;
+    width: 78%;
+  }
+  .stop1 .traveller.buddy,
+  .stop3 .traveller.buddy {
+    width: 56%;
+  }
+  .stop2 .traveller {
+    bottom: 122%;
+    width: 75%;
+    left: 12%;
+  }
+}
+@media (max-width: 790px) {
+  body:has(.journey) main {
+    justify-content: flex-start;
+    padding-bottom: calc(68px + max(16px, env(safe-area-inset-bottom)));
+  }
+  .journey {
+    height: calc(
+      100svh - var(--header) - 68px - max(16px, env(safe-area-inset-bottom))
+    );
+  }
+  .map-actions .link {
+    padding: 8px;
+    margin-top: 6px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .stop3 .traveller,
+  .stop1 .traveller {
+    left: 34%;
+    bottom: 127%;
+  }
+  .stop0 .traveller,
+  .stop2 .traveller {
+    left: -23%;
+    bottom: 124%;
+  }
+  .traveller.buddy {
+    width: 60%;
+    left: 12%;
+  }
+}
+@media (max-height: 670px) and (max-aspect-ratio: 1/1) {
+  .journey {
+    min-height: 467px;
+  }
+}
+.log progress {
+  display: block;
+  accent-color: var(--mint);
+  width: min(330px, 85%);
+  margin: 14px auto 18px;
+}
+.show-finish .finish {
+  gap: clamp(10px, 1.7vh, 18px);
+}
+.show-finish .finish .gear-preview {
+  height: clamp(100px, 19vh, 180px);
+}
+.show-finish .finish .equip:disabled {
+  opacity: 1;
+  background: #15497c;
+}
+.gear-page .stats {
+  font-size: clamp(14px, 3.6vw, 18px);
+}
+.gear-page .stats span {
+  white-space: nowrap;
+}
+@media (max-width: 365px) {
+  .gear-page .stats {
+    gap: 12px;
+    padding-inline: 12px;
+  }
+}

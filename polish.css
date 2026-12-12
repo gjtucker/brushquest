@@ -1,0 +1,670 @@
+:root {
+  --navy: #0c225b;
+  --ice: #c8faff;
+  --panel: linear-gradient(166deg, #144397f5, #111f66f7 72%, #172672f7);
+  --edge-light:
+    inset 0 3px 1px #ffffff38, inset 0 -4px 2px #080e622b, 0 4px #091b5ab0,
+    0 9px 16px #04134938;
+  --title-shadow: 0 0.055em #2953ab, 0 0.1em #132e79, 0 0.15em 0.22em #14357380;
+}
+body {
+  user-select: none;
+}
+img {
+  -webkit-user-drag: none;
+}
+body.in-world:before {
+  background:
+    linear-gradient(#09237260, transparent 38%, transparent 67%, #10236196),
+    var(--world) center/cover no-repeat;
+}
+body[data-world='0'].in-world:before {
+  background:
+    linear-gradient(#07156262, transparent 30%, transparent 58%, #14195eaa),
+    var(--world) center/cover;
+}
+.brand {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  filter: drop-shadow(0 3px 1px #152a7780);
+}
+.brand img {
+  width: 1.72em;
+  rotate: -8deg;
+}
+.brand span {
+  color: #75ffeb;
+}
+nav,
+.round,
+.atlas-link,
+.world-switch .round {
+  border: 1.5px solid #94d8ff82;
+  background: linear-gradient(162deg, #194995ed, #102568ed);
+  box-shadow: var(--edge-light);
+}
+nav {
+  padding: 5px;
+}
+nav a {
+  font: 600 19px var(--head);
+  padding: 7px 20px 8px 14px;
+  gap: 9px;
+}
+nav img {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 1px #13205065);
+  transition: transform 0.3s;
+}
+nav a:hover img {
+  transform: rotate(-12deg) scale(1.08);
+}
+nav a[aria-current] {
+  color: #092968;
+  background: linear-gradient(#88fff4, #36e6c7);
+  box-shadow:
+    inset 0 2px #d7fffb,
+    inset 0 -3px #09acbc;
+}
+.round {
+  width: 48px;
+  height: 48px;
+}
+.round svg {
+  filter: drop-shadow(0 2px 1px #0b104a80);
+}
+.atlas-link {
+  font: 600 15px var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff5bb;
+  padding: 6px 13px 6px 18px;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+}
+.world-switch h1,
+.page > h1,
+.setup h2 {
+  text-shadow: var(--title-shadow);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.055em #17387e;
+  letter-spacing: -0.014em;
+}
+.world-switch h1 {
+  position: relative;
+}
+.world-switch {
+  margin-top: 5px;
+  gap: clamp(25px, 3vw, 54px);
+}
+.world-switch h1:before,
+.world-switch h1:after,
+.spark,
+.dust i,
+.glints:before,
+.glints:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  clip-path: polygon(
+    50% 0,
+    64% 33%,
+    100% 50%,
+    64% 67%,
+    50% 100%,
+    36% 67%,
+    0 50%,
+    36% 33%
+  );
+  background: linear-gradient(#fffead, #ffb814);
+}
+.world-switch h1:before,
+.world-switch h1:after {
+  height: 0.38em;
+  width: 0.28em;
+  top: 38%;
+  left: -0.48em;
+  rotate: -10deg;
+}
+.world-switch h1:after {
+  right: -0.48em;
+  left: auto;
+  rotate: 10deg;
+}
+.world-switch .round {
+  width: 42px;
+  height: 42px;
+}
+.trail {
+  top: 22%;
+  height: 51%;
+  width: min(93vw, 158svh, 1800px);
+}
+.trail > svg {
+  filter: drop-shadow(0px 3px 2px #243c8da6) drop-shadow(0 0 6px #fff);
+}
+.trail > svg path {
+  stroke-width: clamp(5px, 0.52vw, 9px);
+  stroke-dasharray: 2 15;
+}
+.isle {
+  width: 17.6%;
+  margin-left: -8.8%;
+  animation-duration: 5.5s;
+}
+.isle.current {
+  width: 20%;
+  margin-left: -10%;
+  z-index: 1;
+}
+.medal,
+.current .medal,
+.cleared .medal {
+  width: 32%;
+  left: 34%;
+  bottom: 68%;
+  border: 0.075em solid #fcfdff;
+  background: linear-gradient(155deg, #7998f2 5%, #465ebd 56%, #2a419d);
+  box-shadow:
+    inset 0 0.1em 0.1em #ffffff7a,
+    inset 0 -0.11em 0.05em #131a7c5e,
+    0 0.11em #232476,
+    0 0.22em 0.35em #131451ab;
+  font-weight: 700;
+  font-size: 3cqw;
+}
+.medal small {
+  width: 57%;
+  border: 0;
+  background: transparent;
+  right: -21%;
+  bottom: -11%;
+  filter: drop-shadow(0 2px 1px #11135e);
+}
+.medal small img {
+  width: 100%;
+}
+.current .medal,
+.cleared .medal {
+  color: #06386b;
+  background: linear-gradient(#acfffa, #28e6cd 60%, #0ad9c5);
+  border-color: #fffde2;
+  outline: 0.085em solid #ffbd19;
+  box-shadow:
+    inset 0 4px #fffb,
+    0 0.2em #d66f00,
+    0 0.3em 0.32em #26266988,
+    0 0 0.6em #ffdc37;
+}
+.current .medal {
+  font-size: 3.5cqw;
+  animation: pulse 2.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    scale: 1.07;
+  }
+}
+.landmark,
+.traveller,
+.stop1 .traveller,
+.stop3 .traveller,
+.stop2 .traveller {
+  position: absolute;
+  left: 10%;
+  width: 80%;
+  bottom: 96%;
+  filter: drop-shadow(0 9px 5px #3833656e);
+  pointer-events: none;
+}
+.traveller,
+.stop1 .traveller,
+.stop3 .traveller,
+.stop2 .traveller {
+  left: 0%;
+  bottom: 100%;
+  width: 100%;
+  animation: flight 4s ease-in-out infinite;
+}
+.traveller.buddy,
+.stop1 .traveller.buddy,
+.stop3 .traveller.buddy,
+.stop2 .traveller.buddy {
+  width: 72%;
+  left: 14%;
+  bottom: 96%;
+}
+@keyframes flight {
+  0%,
+  100% {
+    translate: 0 2%;
+    rotate: -1deg;
+  }
+  50% {
+    translate: 0 -4%;
+    rotate: 3deg;
+  }
+}
+.landmark img {
+  display: block;
+  width: 100%;
+  transition: scale 0.25s;
+  transform-origin: center 90%;
+}
+.stop1 .landmark,
+.stop3 .landmark {
+  width: 70%;
+  left: 15%;
+}
+.landmark img[src*='sky1'] {
+  animation: balloon 6s ease-in-out infinite;
+  scale: 0.93;
+}
+@keyframes balloon {
+  0%,
+  100% {
+    translate: 0 -5%;
+    rotate: -5deg;
+  }
+  50% {
+    translate: 0 -12%;
+    rotate: 5deg;
+  }
+}
+.treasure {
+  width: 19%;
+  margin-left: -9.5%;
+}
+.chest {
+  width: 71%;
+  bottom: 92%;
+  left: 14.5%;
+  animation: chest 5.5s infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes chest {
+  0%,
+  79%,
+  100% {
+    rotate: 0deg;
+  }
+  82%,
+  91% {
+    rotate: 4deg;
+  }
+  86%,
+  95% {
+    rotate: -4deg;
+  }
+}
+.glints:before,
+.glints:after {
+  width: 12%;
+  height: 16%;
+  bottom: 143%;
+  left: 9%;
+  z-index: 2;
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+.glints:after {
+  left: 78%;
+  bottom: 115%;
+  animation-delay: -0.9s;
+}
+.treasure b {
+  z-index: 2;
+}
+.stop-name {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 76%;
+  white-space: nowrap;
+  padding: 6px 14px;
+  background: #0d236be6;
+  border-radius: 30px;
+  font-size: clamp(13px, 1.5vw, 17px);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.isle:focus-visible .stop-name {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .isle:hover .landmark img {
+    scale: 1.08;
+  }
+  .isle:hover .stop-name {
+    opacity: 1;
+  }
+}
+.dust,
+.wind {
+  inset: 0;
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+.dust i {
+  height: var(--s);
+  width: var(--s);
+  background: white;
+  animation: twinkle 3.7s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    scale: 0.25;
+    opacity: 0.12;
+  }
+  45% {
+    scale: 1;
+    opacity: 1;
+    rotate: 32deg;
+  }
+}
+.wind img {
+  position: absolute;
+  bottom: 17%;
+  left: -9%;
+  width: 27vw;
+  opacity: 0.67;
+  animation: drift 23s ease-in-out infinite alternate;
+}
+.wind img + img {
+  left: 79%;
+  bottom: 6%;
+  animation-delay: -11s;
+}
+body:not([data-world='0']):not([data-world='1']) .wind {
+  display: none;
+}
+@keyframes drift {
+  to {
+    translate: 34% -3%;
+  }
+}
+button.cta,
+a.cta,
+.map-actions .cta {
+  position: relative;
+  overflow: hidden;
+  font-weight: 700;
+  color: #472508;
+  border: 3px solid #fffac3;
+  background: linear-gradient(#fff287 2%, #ffce37 48%, #ffb222 54%, #ffcf31);
+  box-shadow:
+    inset 0 3px #ffffb6,
+    inset 0 -4px 0 #f69a1b,
+    0 5px #e77712,
+    0 8px #a84a11,
+    0 13px 20px #1c114e70;
+  text-shadow: 0 2px #fff6;
+}
+.map-actions .cta {
+  padding: 0.55em 1.6em;
+  font-size: clamp(26px, 3.85svh, 38px);
+  gap: 0.42em;
+}
+.map-actions .cta:after {
+  content: '';
+  width: 15%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, #fff7, transparent);
+  position: absolute;
+  top: -50%;
+  left: -40%;
+  rotate: 25deg;
+  animation: gloss 5s infinite;
+}
+@keyframes gloss {
+  0%,
+  60% {
+    left: -40%;
+  }
+  90%,
+  100% {
+    left: 135%;
+  }
+}
+.map-actions .links {
+  margin-top: 7px;
+}
+.map-actions .link {
+  padding: 7px 12px;
+}
+.map-actions .link:hover {
+  color: #ffec85;
+}
+dialog {
+  background: var(--panel);
+  border: 2px solid #92caff88;
+  box-shadow:
+    var(--edge-light),
+    0 18px 100px #00144699;
+}
+dialog[open] {
+  animation: arrive 0.28s cubic-bezier(0.2, 1.45, 0.5, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0.2;
+    scale: 0.92;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+dialog::backdrop {
+  background: #04113f99;
+  backdrop-filter: blur(9px);
+}
+.round.close {
+  width: 38px;
+  height: 38px;
+  z-index: 2;
+}
+@media (max-width: 1050px) {
+  nav a {
+    font-size: 16px;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  nav img {
+    width: 27px;
+    height: 27px;
+  }
+  header {
+    padding-inline: 3vw;
+  }
+}
+@media (max-width: 940px) {
+  nav a {
+    padding: 8px 9px;
+    font-size: 15px;
+  }
+  header .options {
+    gap: 6px;
+  }
+}
+@media (max-width: 790px) {
+  nav a {
+    padding: 7px 0;
+    gap: 4px;
+    font-size: clamp(13px, 3.9vw, 17px);
+  }
+  nav img {
+    width: clamp(20px, 6.6vw, 27px);
+    height: auto;
+  }
+  .brand {
+    font-size: min(6.55vw, 30px);
+  }
+  .brand img {
+    width: 1.55em;
+  }
+  .atlas-link {
+    font-size: 13px;
+    padding: 5px 12px;
+  }
+  .world-switch .round {
+    width: 35px;
+    height: 35px;
+  }
+  .map-actions .cta {
+    padding: 0.54em 1.3em;
+    font-size: 24px;
+  }
+  .map-actions .links {
+    margin-top: 5px;
+  }
+  .map-actions .link {
+    padding: 8px 5px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  body.in-world[data-world='0']:before {
+    background:
+      linear-gradient(#06126152, transparent 40%, transparent 61%, #12195fb0),
+      url(/art/daybreak.webp) center/cover;
+  }
+  .world-switch {
+    gap: 20px;
+  }
+  .world-switch h1 {
+    font-size: min(8.6vw, 5.3svh);
+  }
+  .world-switch h1:before,
+  .world-switch h1:after {
+    height: 0.32em;
+    width: 0.21em;
+  }
+  .trail {
+    height: calc(100% - 212px);
+    width: min(94vw, 56svh);
+    top: 104px;
+  }
+  .isle,
+  .isle.current,
+  .treasure {
+    width: 29%;
+    margin-left: -14.5%;
+  }
+  .treasure {
+    top: 19%;
+  }
+  .stop0 {
+    top: 81.33%;
+  }
+  .stop3 {
+    top: 33%;
+  }
+  .medal,
+  .current .medal,
+  .cleared .medal {
+    font-size: 6.3cqw;
+    width: 39%;
+    left: 30.5%;
+    bottom: 67%;
+  }
+  .stop1 .traveller,
+  .stop3 .traveller,
+  .stop0 .traveller,
+  .stop2 .traveller {
+    width: 104%;
+    left: -3%;
+    bottom: 98%;
+  }
+  .landmark {
+    width: 72%;
+    left: 14%;
+  }
+  .wind img {
+    width: 60vw;
+    left: -25%;
+  }
+  .wind img + img {
+    left: 65%;
+  }
+  .trail > svg path {
+    stroke-width: 4px;
+    stroke-dasharray: 2 10;
+  }
+}
+@media (max-height: 720px) and (max-aspect-ratio: 1/1) {
+  .world-switch h1 {
+    font-size: min(8.75vw, 4.8svh);
+  }
+  .trail {
+    height: calc(100% - 172px);
+    top: 88px;
+    width: min(94vw, 51svh);
+  }
+  .map-actions .cta {
+    font-size: 20px;
+  }
+  .map-actions .link {
+    padding: 5px 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
+@media (min-aspect-ratio: 1.001/1) {
+  .stop1 .traveller,
+  .stop3 .traveller {
+    width: 77%;
+    left: 11%;
+    bottom: 95%;
+  }
+  .stop1.current,
+  .stop3.current {
+    top: 35%;
+    width: 17.6%;
+    margin-left: -8.8%;
+  }
+  .stop2.current {
+    width: 17%;
+    margin-left: -8.5%;
+  }
+  .stop1 .traveller.buddy,
+  .stop3 .traveller.buddy {
+    width: 61%;
+    left: 19%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .treasure {
+    top: 19%;
+    left: 36%;
+  }
+  .stop2 {
+    left: 22%;
+    top: 46%;
+  }
+  .stop2 .landmark {
+    width: 61%;
+    left: 19%;
+  }
+}
+@media (min-aspect-ratio: 1.001/1) and (max-height: 670px) {
+  .world-heading {
+    margin-top: 0;
+  }
+  .world-switch h1 {
+    font-size: 42px;
+  }
+  .trail {
+    width: min(92vw, 139svh);
+  }
+}

@@ -1,0 +1,66 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || '/usr/bin/chromium',
+})
+try {
+  const p = await browser.newPage({ reducedMotion: 'reduce' })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e))
+  p.setDefaultTimeout(4000)
+  await p.goto(process.env.TEST_URL || 'http://localhost:3000')
+  const capture = async (name, w, h) => {
+    await p.setViewportSize({ width: w, height: h })
+    await p.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].map((i) => i.decode()))
+    })
+    await p.waitForTimeout(150)
+    await p.screenshot({ path: '/tmp/map' + name + '.jpg' })
+  }
+  const seed = async (n) => {
+    await p.evaluate((n) => {
+      const data = JSON.parse(localStorage.getItem('brushquest-v1'))
+      Object.assign(data.children[0], {
+        mask: 0,
+        brush: 2,
+        history: Array.from({ length: n }, (_, i) => ({
+          date: Date.now(),
+          stage: i,
+          stars: 6,
+        })),
+      })
+      localStorage.setItem('brushquest-v1', JSON.stringify(data))
+    }, n)
+    await p.reload()
+  }
+  await p.click('.treasure')
+  await p.click('dialog .cta')
+  await p.click('.stop1')
+  await p.click('dialog .cta')
+  await p.click('.atlas-link')
+  assert.equal(await p.locator('.atlas button').count(), 9)
+  await p.click('[data-id="4"]')
+  await capture('dragon', 1280, 800)
+  await p.click('#start')
+  await seed(1)
+  await capture('second', 1280, 800)
+  await capture('mobile', 390, 844)
+  await seed(3)
+  await capture('fourth', 390, 844)
+  await p.click('.stop3')
+  await p.click('.close')
+  await seed(4)
+  await capture('candy', 1440, 900)
+  await p.click('a[href="#rewards"]')
+  await capture('gear', 1280, 800)
+  await p.click('.surfaces button:nth-child(2)')
+  await capture('masks', 390, 844)
+  await p.click('.card.worn')
+  await p.click('dialog .cta')
+  assert.equal(await p.locator('.card.worn').count(), 0)
+  assert.deepEqual(errors, [])
+  console.log('World previews, navigation and equipment passed.')
+} finally {
+  await browser.close()
+}
