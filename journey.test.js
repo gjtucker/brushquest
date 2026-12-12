@@ -16,11 +16,14 @@ import {
   accessible,
   baseFor,
   nextStage,
+  nextRegions,
+  requiredStops,
   length,
   stops,
   chapters,
 } from './journey.js'
 import { award, duration, adjust, daysFor, streak } from './habits.js'
+import { quest, claim, discover } from './relics.js'
 import { migrate } from './family.js'
 const fresh = () => {
   const p = { history: [] }
@@ -74,7 +77,8 @@ test('either route opens the chest and next chapter, optional stops remain avail
     assert.equal(nextStage(done, 0, side), side + 2)
     done.add(side + 2)
     assert.equal(nextStage(done, 0, side + 2), 5)
-    assert(!accessible(done, 6))
+    assert(accessible(done, side * stops))
+    assert(!accessible(done, (3 - side) * stops))
     done.add(5)
     assert(accessible(done, 6))
     assert.equal(nextStage(done, 0, 5), 3 - side)
@@ -143,4 +147,56 @@ test('local vacation dates repair streaks across year boundaries and clear indep
   assert.equal(daysFor(p).get('2025-12-30'), 1)
   assert(award(p).length)
   assert.deepEqual(award(p), [])
+})
+test('both sides of the world can lead to the finale in any world', () => {
+  for (const w of worlds) {
+    const base = baseFor(w.id, 0)
+    for (const [first, upper] of [
+      [1, 3],
+      [1, 4],
+      [2, 4],
+      [2, 5],
+    ]) {
+      const done = new Set([base, base + first])
+      for (const c of [first, upper, 6]) {
+        for (const i of [0, 2, 4, 5]) {
+          const n = baseFor(w.id, c) + i
+          assert(accessible(done, n))
+          done.add(n)
+        }
+        assert(
+          nextRegions(done, w.id, c).every((dest) =>
+            accessible(done, baseFor(w.id, dest)),
+          ),
+        )
+      }
+    }
+    for (let i = 0; i < 42; i++) {
+      const sources = requiredStops(base + i)
+      if (i) assert(sources.length)
+      assert(sources.every((n) => n >= base && n < base + i))
+    }
+  }
+})
+test('past chapter-by-chapter saves keep all earned entrances', () => {
+  const done = new Set()
+  for (let c = 0; c < chapters.length; c++) {
+    assert(accessible(done, baseFor(0, c)))
+    done.add(baseFor(0, c) + 5)
+  }
+})
+test('a companion hunt is independent for each player and world and pays once', () => {
+  const p = fresh(),
+    q = fresh()
+  assert(!claim(p, 0))
+  for (const c of quest(p, 0).islands) {
+    assert(discover(p, 0, c))
+    assert(!discover(p, 0, c))
+  }
+  assert.equal(quest(q, 0).count, 0)
+  assert.equal(quest(p, 1).count, 0)
+  assert(claim(p, 0))
+  assert(!claim(p, 0))
+  assert.equal(p.coins, 15)
+  assert.equal(p.history.length, 0)
 })

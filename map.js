@@ -1,4 +1,4 @@
-import { sparks, art, tones } from './magic.js'
+import { art, tones, companions, sparks, burst } from './magic.js'
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,6 +8,13 @@ import {
   Play,
   Box,
   CircleHelp,
+  Plus,
+  Minus,
+  LocateFixed,
+  Map as MapIcon,
+  Compass,
+  Flag,
+  Move,
 } from 'lucide'
 import {
   worlds,
@@ -22,53 +29,106 @@ import {
   nextStage,
   baseFor,
   eyes,
+  crossings,
+  requiredStops,
+  nextRegions,
 } from './journey.js'
+import { islands, middle, points, viewport } from './voyage.js'
+import { quest, claim, discover, bounty } from './relics.js'
 const $ = (s) => document.querySelector(s)
-const wide = [
-  [10, 55],
-  [31, 28],
-  [32, 82],
-  [64, 28],
-  [68, 82],
-  [90, 55],
+const terrain = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 5, 7, 10, 2, 9, 1, 11, 7]
+const neighbors = [
+  [2, 5, 7, 8, 3, 10],
+  [8, 0, 3, 1, 5, 7],
+  [9, 0, 7, 2, 8, 3],
+  [0, 7, 2, 3, 8, 10],
+  [11, 6, 7, 4, 10, 3],
+  [0, 9, 2, 5, 6, 8],
+  [11, 5, 10, 6, 4, 9],
+  [3, 2, 10, 7, 4, 0],
+  [0, 2, 1, 8, 3, 9],
+  [2, 5, 4, 9, 6, 0],
+  [6, 11, 7, 10, 4, 3],
+  [6, 4, 10, 11, 5, 9],
 ]
-const tall = [
-  [50, 85],
-  [18, 67],
-  [82, 67],
-  [18, 36],
-  [82, 36],
-  [50, 16],
+const lands = (w) => [terrain[w.id], ...neighbors[terrain[w.id]]]
+const xy = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px'
+const titles = chapters.map(([title]) => title)
+const camps = [0, 1, 2, 3, 4, 4, 5]
+const buildings = [
+  'Base camp',
+  'The wishing tree',
+  'Trading post',
+  'The wizard’s workshop',
+  'Star fountain',
+  'The lookout',
+  'Royal castle',
 ]
-function pointsFor(points, chapter, portrait = false) {
-  if (!chapter) return points
-  const swing = [0, -1, 1, -0.5, 0.8, -0.8, 0.5][chapter]
-  return points.map(([x, y], i) =>
-    portrait
-      ? [
-          x + swing * [12, 1, -4, 5, -1, -12][i],
-          y + swing * [0, -4, 4, -4, 4, 0][i],
-        ]
-      : [
-          x + swing * [0, 3, -2, 4, -2, 0][i],
-          y + swing * [14, 3, -4, 4, -3, -14][i],
-        ],
-  )
-}
-function trail(points, base, done, layout) {
-  return `<svg class="${layout}-line" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${paths(
-    base,
-  )
-    .map(([i, j]) => {
-      const [x, y] = points[i],
-        [u, v] = points[j]
-      const curve =
-        layout === 'wide'
-          ? `C${x + (u - x) * 0.48} ${y + 8} ${u - (u - x) * 0.48} ${v - 7}`
-          : `C${x + 6} ${(v + y) / 2} ${u - 5} ${(v + y) / 2}`
-      return `<path class="${done.has(base + i) ? 'lit' : ''}" d="M${x} ${y} ${curve} ${u} ${v}"/>`
-    })
-    .join('')}</svg>`
+const stories = [
+  '',
+  'My friends rest inside this tree. Choose one to travel with you!',
+  'Bring your coins to the trading post for a new brush or mask.',
+  'Want to see how the brush moves? I can show you the secret of all six zones.',
+  'Every badge you earn makes a star shine a little brighter. Let’s see yours!',
+  'From here we can see all 18 worlds. Where shall we fly next?',
+  'You found the castle! I’ll show you the way to the royal treasure.',
+]
+const quote = [
+  'The wind scattered my feathers across the islands.',
+  'A candy cloud burst and scattered my sweets!',
+  'My little lights escaped during the night.',
+  'Three special snowflakes flew away in the blizzard.',
+  'Help me light the mountain beacons!',
+  'The tide swept my collection out to sea.',
+  'The sun has lost three of its rays!',
+  'A meteor shower swept through my observatory.',
+  'The spring breeze scattered my blossoms.',
+  'My eggs rolled out of the nest!',
+  'The pirates left a trail of treasure.',
+  'I need three crystals to light up the cave.',
+  'My clock is missing a few gears.',
+  'My lily garden needs your help.',
+  'The temple needs three sunstones to shine again.',
+  'I dropped my juggling balls before the show!',
+  'The sheriff lost three badges on the trail.',
+  'My lightning bolts escaped in the storm!',
+]
+function roads(done, id) {
+  let bridges = '',
+    lanes = ''
+  const road = (a, b, lit, bridge, bend) => {
+    const [x, y] = a,
+      [u, v] = b
+    const path =
+      'M' +
+      x +
+      ' ' +
+      y +
+      ' Q' +
+      ((x + u) / 2 + bend) +
+      ' ' +
+      ((y + v) / 2 + Math.abs(bend)) +
+      ' ' +
+      u +
+      ' ' +
+      v
+    return `<g class="${bridge ? 'crossing' : 'lane'} ${lit ? 'lit' : ''}"><path d="${path}"/><path d="${path}"/><path d="${path}"/></g>`
+  }
+  for (const [c, stop, d] of crossings) {
+    const a = points(c)[stop],
+      b = points(d)[0]
+    const live = accessible(done, baseFor(id, d))
+    bridges += road(a, b, live, true, Math.sign(b[0] - a[0]) * 52)
+  }
+  islands.forEach((_, c) => {
+    const base = baseFor(id, c)
+    const places = points(c)
+    for (const [from, to] of paths(base)) {
+      const lit = done.has(base + from)
+      lanes += road(places[from], places[to], lit, false, to % 2 ? -37 : 37)
+    }
+  })
+  return `<svg class="roads" viewBox="-1200 -1720 3400 2520" aria-hidden="true">${bridges + lanes}</svg>`
 }
 export function mapScreen({
   player,
@@ -90,14 +150,14 @@ export function mapScreen({
         ? './art/baby' + (player.costume - 6) + '.webp'
         : './friend' + player.costume + '.webp'
       : './finn.webp'
-  let current, chapter
-  function chapterOf(id) {
-    return player.routes?.[id] ?? 0
-  }
+  let current, chapter, view, focus, visitor
+  const count = (base, n) =>
+    Array.from({ length: n }, (_, i) => done.has(base + i)).filter(Boolean)
+      .length
   function atlas() {
     popup(
       'Choose a world',
-      `<div class="atlas">${worlds.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.background})"><small>${[...done].filter((n) => Math.floor(n / worldSize) === w.id).length}/${worldSize}</small><span>${w.name}</span></button>`).join('')}</div>`,
+      `<div class="atlas">${worlds.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.background})"><small>${count(w.id * worldSize, worldSize)}/${worldSize}</small><span>${w.name}</span></button>`).join('')}</div>`,
     )
     modal.className = 'atlas-window'
     document
@@ -107,158 +167,362 @@ export function mapScreen({
   function regions() {
     popup(
       worlds[current].name,
-      `<p>Find a treasure chest to open the next chapter. You can return for other paths anytime.</p><div class="chapters">${chapters
+      `<p>Visit any island. Follow the trails to open new brushing quests.</p><div class="chapters">${chapters
         .map(([name], i) => {
-          const n = baseFor(current, i),
-            open = accessible(done, n)
-          return `<button class="secondary" aria-pressed="${i === chapter}" data-chapter="${i}" ${open ? '' : 'disabled'}>${i + 1}. ${name}<span>${open ? [...done].filter((x) => x >= n && x < n + stops).length + '/6' : icon(Lock, 16)}</span></button>`
+          const n = baseFor(current, i)
+          return `<button class="secondary" aria-pressed="${i === chapter}" data-chapter="${i}">${i + 1}. ${name}<span>${accessible(done, n) ? count(n, stops) + '/6' : icon(Lock, 16)}</span></button>`
         })
-        .join('')}</div>`,
+        .join(
+          '',
+        )}</div><button id="overview" class="secondary">${icon(MapIcon, 18)} See the whole map</button>`,
     )
     document
       .querySelectorAll('[data-chapter]')
-      .forEach((b) => (b.onclick = () => draw(current, +b.dataset.chapter)))
+      .forEach((b) => (b.onclick = () => visit(+b.dataset.chapter)))
+    $('#overview').onclick = () => {
+      modal.close()
+      view.overview()
+    }
   }
-  function draw(id, area) {
+  function meeting(i) {
+    if (i === 0) return hunt()
+    const labels = [
+      '',
+      'My gear',
+      'Visit shop',
+      'Show me',
+      'My badges',
+      'Travel',
+      'Find treasure',
+    ]
+    popup(
+      buildings[i],
+      `<div class="speaker">${art('baby', current)}<div>${stories[i]}</div></div><button class="cta">${labels[i]}</button>`,
+    )
+    $('dialog .cta').onclick = () => {
+      if (i === 3) return demo()
+      if (i === 5) return atlas()
+      modal.close()
+      if (i === 6) landing(6, 5)
+      else location.hash = ['', '#rewards', '#shop', '', '#progress'][i]
+    }
+  }
+  function hunt() {
+    const id = current,
+      q = quest(player, id),
+      w = worlds[id]
+    const name = companions[id],
+      next = q.islands.find((c) => !q.found(c))
+    popup(
+      name + '’s quest',
+      `<div class="speaker">${art('baby', id)}<div>${q.claimed ? 'Thanks, explorer! You found all three.' : q.count === 3 ? 'You did it! Here’s your treasure.' : quote[id] + ' Can you find my three ' + w.item + '?'}</div></div>
+   <div class="finds">${q.islands.map((c) => `<button data-hint="${c}" class="${q.found(c) ? 'found' : ''}">${art('drop', id)}${titles[c]}${q.found(c) ? icon(Check, 17) : ''}</button>`).join('')}</div>
+   <small>${q.claimed ? 'Reward collected' : q.count === 3 ? 'All three treasures found!' : 'Tap the sparkling treasures on the map. You can search locked islands too.'}</small>
+   <button class="cta">${q.claimed ? 'Keep exploring' : q.count === 3 ? 'Collect ' + bounty + ' coins' : 'Show me where'}</button>`,
+    )
+    document
+      .querySelectorAll('[data-hint]')
+      .forEach((b) => (b.onclick = () => visit(+b.dataset.hint)))
+    $('dialog .cta').onclick = () => {
+      modal.close()
+      if (next != null) {
+        visit(next)
+        return
+      }
+      if (claim(player, id)) {
+        save()
+        chime(660, 880, 1047, 1318)
+        $('#balance').textContent = player.coins
+        updateHunt()
+        burst(innerWidth * 0.5, innerHeight * 0.42, 42, true)
+      }
+    }
+  }
+  function updateHunt() {
+    const q = quest(player, current)
+    $('.quest-count').textContent = q.claimed
+      ? 'Complete'
+      : q.count === 3
+        ? 'Claim coins'
+        : q.count + ' / 3'
+    $('.camp-trigger').classList.toggle('rewarded', q.claimed)
+    $('.quest-log').classList.toggle('claimable', !q.claimed && q.count === 3)
+  }
+  function collect(b, c) {
+    if (!discover(player, current, c)) return
+    save()
+    const { x, y, width, height } = b.getBoundingClientRect()
+    burst(x + width / 2, y + height / 2, 24, true)
+    chime(659, 880, 1175)
+    b.remove()
+    updateHunt()
+    if (quest(player, current).count === 3) hunt()
+  }
+  function move(pt, immediate = false) {
+    const hero = $('.roamer')
+    hero.style.transition = immediate ? 'none' : ''
+    hero.style.translate = pt[0] + 'px ' + pt[1] + 'px'
+  }
+  function visit(c) {
     modal.close()
-    current = (id + worlds.length) % worlds.length
-    chapter = area ?? chapterOf(current)
-    const w = worlds[current],
-      base = baseFor(current, chapter)
+    view.go(middle(c))
+    if (accessible(done, baseFor(current, c))) choose(c)
+    else {
+      focus = c
+      updateLabel(c)
+      $('#start').innerHTML = icon(Compass, 24) + ' Find route'
+      $('#start').onclick = () => landing(c, 0)
+      move([islands[c][0] + 385, islands[c][1] + 378], true)
+    }
+  }
+  function updateLabel(c) {
+    const n = baseFor(current, c)
+    $('.region').innerHTML =
+      'Ch. ' +
+      (c + 1) +
+      ' · ' +
+      titles[c] +
+      ' · ' +
+      count(n, stops) +
+      '/6 ' +
+      (!accessible(done, n) ? icon(Lock, 14) : '') +
+      icon(ChevronDown, 16)
+    document
+      .querySelectorAll('.town')
+      .forEach((t, i) => t.classList.toggle('here', i === c))
+  }
+  function choose(c) {
+    focus = c
+    chapter = c
+    const base = baseFor(current, c)
     player.mapBase = base
     player.routes ??= {}
-    player.routes[current] = chapter
+    player.routes[current] = c
     save()
-    const selected = nextStage(done, base, player.lastStop)
-    const backdrop = new URL(w.background, document.baseURI).href
-    document.body.style.setProperty('--world', 'url(' + backdrop + ')')
+    const n = nextStage(done, base, player.lastStop)
+    visitor = n ?? base + 5
+    const sel = $('.current')
+    if (sel) {
+      sel.classList.remove('current')
+      sel.classList.add('choice')
+    }
+    if (n != null) {
+      const pin = $('[data-stage="' + n + '"]')
+      pin.classList.remove('choice')
+      pin.classList.add('current')
+    }
+    const target = points(c)[visitor - base]
+    move([target[0] - 77, target[1] - 8], true)
+    updateLabel(c)
+    $('#start').innerHTML =
+      icon(n != null ? Play : MapIcon, 24) +
+      (n != null
+        ? 'Start brushing'
+        : nextRegions(done, current, c).length
+          ? 'Choose island'
+          : 'Explore worlds')
+    $('#start').onclick = () =>
+      n != null
+        ? play(n)
+        : nextRegions(done, current, c).length
+          ? regions()
+          : atlas()
+  }
+  function landing(c, i) {
+    const base = baseFor(current, c),
+      n = base + i
+    if (accessible(done, n)) {
+      if (c !== chapter || focus !== c) choose(c)
+      const [x, y] = points(c)[i]
+      move([x - 77, y - 8])
+      play(n)
+      return
+    }
+    const here = accessible(done, base)
+    const goals = requiredStops(here ? n : base)
+    const text = goals
+      .map((m) => trip(m).title + ' in ' + titles[trip(m).chapter])
+      .join(' or ')
+    popup(
+      here ? trip(n).title : titles[c],
+      `<div class="prize">${i === 5 ? art('sky', 4) : art('baby', current)}</div>
+      <p>Finish ${text} to open ${here ? 'this stop' : 'this island’s quests'}.</p>
+      <button class="cta">Show the way</button>`,
+    )
+    $('dialog .cta').onclick = () => {
+      let t = goals.find((m) => accessible(done, m)) ?? goals[0]
+      while (!accessible(done, t)) t = requiredStops(t)[0]
+      visit(trip(t).chapter)
+      $('[data-stage="' + t + '"]').focus({ preventScroll: true })
+    }
+  }
+  function pins(w, c) {
+    const base = baseFor(w.id, c)
+    return points(c)
+      .map(([x, y], i) => {
+        const n = base + i,
+          cleared = done.has(n),
+          open = accessible(done, n),
+          title = trip(n).title
+        const scene =
+          i === 5
+            ? `<img src="${cleared ? './art/sky4.webp' : './prop4.webp'}" alt="">`
+            : i === 0
+              ? c === 0
+                ? current === 0
+                  ? art('sky', 0)
+                  : art('place', w.landmarks[0])
+                : art('sky', 3)
+              : i === 4
+                ? art('camp', (c + 3) % 6)
+                : current === 0
+                  ? art('sky', (i + c) % 3)
+                  : art('place', w.landmarks[(i + c) % 3])
+        return `<button class="poi stop${i} ${i === 5 ? 'treasure' : ''} ${cleared ? 'cleared' : open ? 'choice' : 'future'}" style="${xy([x, y])}" data-stage="${n}" data-stop="${i}" aria-label="${titles[c]} · ${title}, ${cleared ? 'replay' : open ? 'available' : 'locked'}">
+     <span class="structure">${scene}</span><span class="seal">${cleared ? icon(Check, 22) : open ? icon(Flag, 20) : icon(Lock, 18)}</span>
+     <span class="caption">${i === 5 ? 'Treasure' : title.split(' · ')[0]}</span></button>`
+      })
+      .join('')
+  }
+  function draw(id) {
+    modal.close()
+    view?.close()
+    current = (id + worlds.length) % worlds.length
+    const w = worlds[current],
+      q = quest(player, current)
+    let c =
+      player.routes?.[current] ??
+      (Math.floor(player.mapBase / worldSize) === current
+        ? Math.floor((player.mapBase % worldSize) / stops)
+        : 0)
+    if (!accessible(done, baseFor(current, c))) c = 0
+    document.body.style.setProperty(
+      '--world',
+      'url(' + new URL(w.background, document.baseURI).href + ')',
+    )
     document.body.classList.add('in-world')
     document.body.dataset.world = current
     document.body.style.setProperty('--tone', tones[current])
-    const horizontal = pointsFor(wide, chapter),
-      vertical = pointsFor(tall, chapter, true)
-    const nodes = horizontal
+    const land = lands(w)
+    const landscape = islands
+      .map(
+        (point, i) =>
+          `<img class="ground" style="${xy(point)}" src="./art/land${land[i]}.webp" alt="">`,
+      )
+      .join('')
+    const towns = islands
       .map(([x, y], i) => {
-        const n = base + i,
-          active = n === selected,
-          cleared = done.has(n),
-          open = accessible(done, n),
-          goal = i === 5
-        const title = trip(n).title
-        const place =
-          i === 0
-            ? art('sky', 3)
-            : i === 4
-              ? art('baby', current)
-              : current === 0
-                ? art('sky', (i - 1 + chapter) % 3)
-                : art('place', w.landmarks[(i - 1 + chapter) % 3])
-        const rock = w.island
-          ? './island' + w.island + '.webp'
-          : './prop' + (i % 4) + '.webp'
-        const hero = `<span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + eyes[mask.id] + '%" src="./mask' + mask.id + '.webp" alt="">' : ''}</span>`
-        return `<button style="--x:${x}%;--y:${y}%;--mx:${vertical[i][0]}%;--my:${vertical[i][1]}%" data-stop="${i}" aria-label="${i + 1}. ${title}, ${cleared ? 'replay' : open ? 'available' : 'locked'}" class="isle stop${i} ${goal ? 'treasure' : ''} ${active ? 'current' : cleared ? 'cleared' : open ? 'choice' : 'future'}">
-    <span class="dock"><img class="rock" src="${rock}" alt="">
-    ${goal ? `<span class="glints" aria-hidden="true"></span><img class="chest" src="${cleared ? './art/sky4.webp' : './prop4.webp'}" alt="">` : active ? hero : '<span class="landmark">' + place + '</span>'}
-    <span class="stop-name">${title}</span>
-    <span class="medal">${cleared ? icon(Check, 28) : i + 1}${open ? '' : '<small>' + art('ui', 4) + '</small>'}</span></span></button>`
+        const n = baseFor(current, i),
+          open = accessible(done, n)
+        return `<div class="town" data-land="${i}">
+       <button class="island-title ${open ? 'open' : ''}" style="${xy([x + 497, y + 518])}" data-visit="${i}">${open ? icon(Compass, 25) : icon(Lock, 20)} ${titles[i]} <small>${count(n, stops)}/6</small></button>
+       ${pins(w, i)}
+       <button class="camp-trigger" aria-label="${buildings[i]} · ${companions[current]}" style="${xy([x + 482, y + 309])}">${art('camp', camps[i])}${art('baby', current)}<b>${i ? '?' : '!'}</b></button>
+       ${q.islands.includes(i) && !q.found(i) ? `<button class="relic" style="${xy([x + [690, 235, 764, 788, 195, 799, 620][i], y + [406, 404, 398, 221, 211, 225, 405][i]])}" aria-label="Find ${w.item} in ${titles[i]}">${art('drop', current)}</button>` : ''}
+       </div>`
       })
       .join('')
-    const nextChapter = chapter < chapters.length - 1
-    const left = Array.from({ length: stops }, (_, i) => base + i).filter(
-      (n) => !done.has(n),
-    ).length
-    main.innerHTML = `<section class="journey" data-area="${chapter}">
-   ${sparks(22)}<div class="wind" aria-hidden="true">${art('sky', 5)}${art('sky', 5)}</div>
-   <div class="world-heading">
-    <div class="selectors"><button class="atlas-link">World ${current + 1} of ${worlds.length} ${icon(ChevronDown, 15)}</button>
-    <button class="atlas-link region">Ch. ${chapter + 1} · ${chapters[chapter][0]}${left < stops ? ' · ' + (stops - left) + '/6' : ''} ${icon(ChevronDown, 15)}</button></div>
-    <div class="world-switch"><button class="round" aria-label="Previous world">${icon(ChevronLeft, 27)}</button><h1>${w.name}</h1><button aria-label="Next world" class="round">${icon(ChevronRight, 27)}</button></div>
-   </div>
-   <div class="trail">${trail(horizontal, base, done, 'wide')}${trail(vertical, base, done, 'tall')}${nodes}</div>
-   <div class="map-actions">
-    <button id="start" class="cta">${icon(Play, 26)}${selected != null ? 'Start brushing' : nextChapter ? 'Next chapter' : 'Explore worlds'}</button>
-    <div class="links"><button class="link" id="show3d">${icon(Box, 20)}3D guide</button><a class="link purse" href="#shop" aria-label="Shop · ${player.coins} coins">${art('drop', 10)}${player.coins} · Shop</a><button class="link" id="help">${icon(CircleHelp, 20)}How to play</button></div>
-   </div></section>`
-    if (document.body.classList.contains('advanced')) {
-      const actor = $('.traveller')
-      const old = document.querySelector(
-        '[data-stop="' + (player.lastStop - base) + '"]',
-      )
-      if (
-        old &&
-        actor &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
-        const from = old.getBoundingClientRect(),
-          to = $('.current').getBoundingClientRect()
-        actor.animate(
-          [
-            {
-              translate: from.x - to.x + 'px ' + (from.y - to.y) + 'px',
-              opacity: 0.3,
-            },
-            { translate: '0px 0px' },
-          ],
-          { duration: 820, easing: 'ease-in-out' },
-        )
-      }
-      document.body.classList.remove('advanced')
-    }
-    let touch
-    $('.journey').addEventListener(
-      'touchstart',
-      (e) => {
-        touch = e.touches.length === 1 ? e.touches[0] : null
-      },
-      { passive: true },
-    )
-    $('.journey').addEventListener(
-      'touchend',
-      (e) => {
-        if (!touch) return
-        const dx = e.changedTouches[0].clientX - touch.clientX,
-          dy = e.changedTouches[0].clientY - touch.clientY
-        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 2) {
-          chime(587, 880)
-          draw(current + Math.sign(-dx))
-        }
-      },
-      { passive: true },
-    )
+    main.innerHTML = `<section class="realm">
+      <div class="map-port" tabindex="0" aria-label="Explore ${w.name}. Drag or use arrow keys to pan. Use plus or minus to zoom.">
+        <div class="terrain">${landscape}${roads(done, current)}${towns}
+          <div class="roamer"><span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + eyes[mask.id] + '%" src="./mask' + mask.id + '.webp" alt="">' : ''}</span></div>
+        </div>
+      </div>
+      ${sparks(17)}
+      <div class="identity">
+        <button class="round" aria-label="Previous world">${icon(ChevronLeft, 26)}</button>
+        <div><h1><button class="atlas-link">${w.name} ${icon(ChevronDown, 22)}</button></h1>
+        <button class="region"></button></div>
+        <button class="round" aria-label="Next world">${icon(ChevronRight, 26)}</button>
+      </div>
+      <button class="quest-log">${art('baby', current)}<span>${companions[current]}’s quest<small>${art('drop', current)}<b class="quest-count"></b></small></span></button>
+      <div class="tools">
+        <button class="round" id="overview-map" aria-label="Whole map" title="Whole map">${icon(MapIcon, 24)}</button>
+        <button class="round" id="locate" aria-label="Return to my character" title="Return to my character">${icon(LocateFixed, 24)}</button>
+        <button class="round" id="zoomin" aria-label="Zoom in">${icon(Plus, 24)}</button>
+        <button class="round" id="zoomout" aria-label="Zoom out">${icon(Minus, 24)}</button>
+      </div>
+      <div class="sailing">
+        <button id="start" class="cta"></button>
+        <div class="links"><button class="link" id="show3d">${icon(Box, 19)}3D guide</button><a class="link purse" href="#shop">${art('drop', 10)}<span id="balance">${player.coins}</span> Shop</a><button class="link" id="help">${icon(CircleHelp, 19)}How to play</button></div>
+      </div>
+      <div class="map-hint"><span>${icon(Move, 16)} Drag to explore</span><span>${icon(Compass, 16)} Tap an island</span></div>
+    </section>`
+    const port = $('.map-port')
+    focus = c
+    view = viewport(port, middle(c), (x, y, z, lo, hi) => {
+      $('#zoomout').disabled = z <= lo + 0.001
+      $('#zoomin').disabled = z >= hi - 0.001
+      $('#overview-map').setAttribute('aria-pressed', String(z < 0.39))
+    })
+    choose(c)
+    updateHunt()
     $('.atlas-link').onclick = atlas
     $('.region').onclick = regions
-    document.querySelectorAll('.world-switch button').forEach(
+    $('.quest-log').onclick = hunt
+    $('#show3d').onclick = demo
+    $('#help').onclick = help
+    $('#zoomin').onclick = () => view.zoom(1.32)
+    $('#zoomout').onclick = () => view.zoom(1 / 1.32)
+    $('#overview-map').onclick = () =>
+      port.classList.contains('chart') ? visit(chapter) : view.overview()
+    $('#locate').onclick = () => visit(chapter)
+    document.querySelectorAll('.identity .round').forEach(
       (b, i) =>
         (b.onclick = () => {
           chime(640)
           draw(current + (i ? 1 : -1))
         }),
     )
-    $('#show3d').onclick = demo
-    $('#help').onclick = help
-    $('#start').onclick = () =>
-      selected != null
-        ? play(selected)
-        : nextChapter
-          ? draw(current, chapter + 1)
-          : atlas()
-    document.querySelectorAll('[data-stop]').forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          const n = base + i
-          if (accessible(done, n)) return play(n)
-          const names = paths(base)
-            .filter(([, to]) => i === to)
-            .map(([from]) => trip(base + from).title)
-          popup(
-            trip(n).title,
-            `<div class="prize">${i === 5 ? art('sky', 4) : art('baby', current)}</div><p>Finish ${names.join(' or ')} to unlock this ${i === 5 ? 'treasure and earn 10 extra coins' : 'stop'}.</p><button class="cta">Got it!</button>`,
+    port.onclick = (e) => {
+      const { target } = e
+      const town = target.closest('[data-land]')
+      const [x, y] = view.point(e)
+      const i = town
+        ? Number(town.dataset.land)
+        : islands.findIndex(
+            ([a, b]) =>
+              ((x - a - 500) / 476) ** 2 + ((y - b - 265) / 236) ** 2 <= 1,
           )
-          $('dialog .cta').onclick = () => modal.close()
-        }),
-    )
+      if (i < 0) return
+      if (port.classList.contains('chart') || target.closest('.island-title'))
+        return visit(i)
+      if (target.closest('.camp-trigger')) {
+        move([islands[i][0] + 395, islands[i][1] + 331])
+        meeting(i)
+        return
+      }
+      const pickup = target.closest('.relic')
+      if (pickup) {
+        collect(pickup, i)
+        return
+      }
+      const pin = target.closest('.poi')
+      if (pin) {
+        landing(i, Number(pin.dataset.stop))
+        return
+      }
+      if (focus !== i) visit(i)
+      move([x, y])
+    }
+    if (document.body.classList.contains('advanced')) {
+      document.body.classList.remove('advanced')
+      if (
+        player.lastStop != null &&
+        trip(player.lastStop).chapter === c &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const [x, y] = points(c)[player.lastStop % stops]
+        $('.roamer').animate(
+          [
+            { translate: x - 77 + 'px ' + (y - 8) + 'px' },
+            { translate: $('.roamer').style.translate },
+          ],
+          { duration: 820, easing: 'ease-in-out' },
+        )
+      }
+    }
   }
-  const base = player.mapBase || 0
-  draw(Math.floor(base / worldSize), Math.floor((base % worldSize) / stops))
+  draw(Math.floor((player.mapBase || 0) / worldSize))
+  return () => view?.close()
 }

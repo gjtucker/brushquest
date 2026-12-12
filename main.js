@@ -20,6 +20,7 @@ import './play.css'
 import './setup.css'
 import './adventure.css'
 import './scan.css'
+import './explore.css'
 import { photoBooth } from './photo.js'
 import { countdown } from './readiness.js'
 import { soundtrack } from './sound.js'
@@ -50,6 +51,8 @@ import {
   baseFor,
   worldSize,
   nextStage,
+  nextRegions,
+  accessible,
   owns,
   buy,
 } from './journey.js'
@@ -463,9 +466,9 @@ function demo() {
   )
   modal.addEventListener('close', stop, { once: true })
 }
-let mission
+let mission, disposeMap
 function home() {
-  mapScreen({
+  disposeMap = mapScreen({
     player: child(),
     save,
     icon,
@@ -480,10 +483,10 @@ function home() {
       popup(
         'How to play',
         `<ol class="tutorial">
-          <li>${art('ui', 0)}<div><strong>Pick your island</strong>Choose a world and follow either path to the chest.</div></li>
+          <li>${art('ui', 0)}<div><strong>Explore the islands</strong>Drag to look around. Tap the ground to travel. Tap a landmark for a brushing quest.</div></li>
           <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Choose Dotted brush, scan an ordinary brush with My brush, or use Timed. Brush gently for ${clock(6 * duration(child()))}.</div></li>
           <li><img src="./prop5.webp" alt=""><div><strong>Light up six stars</strong>Move for eight seconds in each zone or finish the zone with the timer.</div></li>
-          <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Hatch a friend at stop one. Spend your coins in the shop!</div></li>
+          <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Find three sparkling treasures around the world. Visit your friend for the reward!</div></li>
         </ol><button class="cta">Got it!</button>`,
       )
       $('dialog .cta').onclick = () => modal.close()
@@ -542,6 +545,8 @@ let cam,
   lock,
   anchors = []
 function cleanup() {
+  disposeMap?.()
+  disposeMap = null
   music.stop()
   disposeGuide?.()
   disposeGuide = null
@@ -563,6 +568,8 @@ async function wake() {
   } catch {}
 }
 function enter() {
+  disposeMap?.()
+  disposeMap = null
   window.scrollTo(0, 0)
   document.body.classList.add('playing')
   main.innerHTML =
@@ -1136,7 +1143,8 @@ function finish() {
   const stars = session.activity.filter((n) => n >= 8000).length
   const old = total(),
     collected = session.collected
-  const advanced = !!m && !completed(p).has(m.stage)
+  const before = completed(p)
+  const advanced = !!m && !before.has(m.stage)
   const first = advanced && !m.chapter && !m.stop,
     finale = advanced && m.finale
   const reward = prize(p, worlds[world], first, finale)
@@ -1162,10 +1170,15 @@ function finish() {
   })
   const chapterBase = m ? baseFor(world, m.chapter) : null
   const sideRoute = finale && nextStage(completed(p), chapterBase) != null
-  const newChapter = finale && m.chapter + 1 < chapters.length
+  const onward = advanced ? nextRegions(completed(p), world, m.chapter) : []
+  const exits = finale ? onward : []
+  const newBridge = !finale
+    ? onward.find((c) => !accessible(before, baseFor(world, c)))
+    : null
+  const newChapter = exits.length > 0
   if (advanced) {
     p.lastStop = m.stage
-    const ch = m.chapter + Number(newChapter)
+    const ch = exits[0] ?? m.chapter
     p.mapBase = baseFor(world, ch)
     p.routes[world] = ch
   }
@@ -1178,7 +1191,9 @@ function finish() {
     progressOf(p) === length
       ? 'All worlds complete!'
       : newChapter
-        ? 'New chapter · ' + chapters[m.chapter + 1][0]
+        ? exits.length > 1
+          ? 'Choose your next island'
+          : 'Travel to ' + chapters[exits[0]][0]
         : badges.length
           ? 'Badge earned · ' +
             badges[0].name +
@@ -1200,8 +1215,20 @@ function finish() {
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
    <a class="achievement" href="#progress">${message}</a>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
    <button id="victory" class="secondary">${icon(Camera, 20)} Take a victory photo</button>
-   <button class="cta">${newChapter ? 'Next chapter' : 'Back to path'} ${icon(ChevronRight)}</button>
-   <div class="finish-links">${newChapter && sideRoute ? '<button class="link" id="other-path">Explore other path</button>' : ''}<a class="link" href="#rewards">My gear</a></div></section>`
+   <button class="cta">${newChapter ? chapters[exits[0]][0] : 'Back to map'} ${icon(ChevronRight)}</button>
+   <div class="finish-links">${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + chapters[newBridge][0] + ' →</button>' : ''}${exits
+     .slice(1, 3)
+     .map(
+       (i) =>
+         '<button class="link" data-sail="' +
+         i +
+         '">' +
+         chapters[i][0] +
+         '</button>',
+     )
+     .join(
+       '',
+     )}${newChapter && sideRoute ? '<button class="link" id="other-path">Explore other path</button>' : ''}<a class="link" href="#rewards">My gear</a></div></section>`
   burst(innerWidth / 2, innerHeight * 0.4, 54, true)
   speak(finale ? 'win' : 'done')
   if (gift)
@@ -1221,6 +1248,16 @@ function finish() {
     if (location.hash === '#brush' || !location.hash) route()
     else location.hash = '#brush'
   }
+  document.querySelectorAll('[data-sail]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const ch = Number(b.dataset.sail)
+        p.routes[world] = ch
+        p.mapBase = baseFor(world, ch)
+        save()
+        route()
+      }),
+  )
   if ($('#other-path'))
     $('#other-path').onclick = () => {
       p.routes[world] = m.chapter

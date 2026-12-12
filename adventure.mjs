@@ -59,7 +59,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
   await p.setViewportSize({ width: 1366, height: 768 })
   await p.click('nav a[href="#brush"]')
   for (const [i, stop] of [0, 2, 4, 5].entries()) {
-    await p.click('.stop' + stop)
+    await p.click('.here .stop' + stop)
     await p.click('dialog .secondary')
     assert.equal(await p.textContent('#time'), '2:30')
     const zones = new Set()
@@ -138,7 +138,13 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
       assert(await p.isVisible('#other-path'))
       assert((await player()).history[3].coins >= 14)
     }
-    await p.click('.finish .cta')
+    if (i === 1) {
+      await p.click('[data-sail="2"]')
+      await p.reload()
+      assert.match(await p.textContent('.region'), /River run/)
+      await p.click('.region')
+      await p.click('[data-chapter="0"]')
+    } else await p.click('.finish .cta')
     await p.reload()
     assert.equal(
       await p.locator('.current').getAttribute('data-stop'),
@@ -149,7 +155,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
   await p.screenshot({ path: '/tmp/chapter.jpg' })
   await p.click('.region')
   await p.click('[data-chapter="0"]')
-  assert.equal(await p.locator('.choice,.current').count(), 1)
+  assert.equal(await p.locator('.here .choice,.here .current').count(), 1)
   assert.equal(await p.locator('.hero-mask').count(), 1)
   await p.evaluate(() => {
     const data = JSON.parse(localStorage.getItem('brushquest-v1'))

@@ -8,7 +8,11 @@ An independent, MIT-licensed brushing coach for the browser, inspired by Hum Kid
 
 Explore 18 worlds in any order. Each has seven chapters of six stops, for **756 sessions** if you explore every branch. That covers 378 days at two sessions per day. The game combines 18 illustrated settings with different zone routes, three collection games, changing targets, chapter stories and lighting. The worlds and game mechanics recur as the combinations change.
 
-Choose a world by swiping, using the arrows or opening the world selector. Tap an available island to choose your route, or use Start brushing for the suggested stop. Follow either path to a chest. Later chapters add bridges between paths. A chest opens the next chapter. Use Explore other path or the chapter selector to go back for missed islands. Completed islands can be replayed.
+Use the arrows or tap the world name to change worlds. Drag to explore, pinch or use + and − to zoom, and tap the ground to move your character. With the map focused, arrow keys pan and + and − zoom. The folded map shows all seven islands at once. Tap one to travel there or use the crosshair to return. Tap a landmark to choose a brushing quest or use **Start brushing** for the suggested stop. A locked landmark offers **Show the way**.
+
+The first fork opens bridges to Hidden trail and River run as you finish those stops. The first chest also opens both bridges. From there you can travel through Midnight, Festival or The summit to reach the castle. Visit the other branches whenever you like. Each island has a meeting place, such as a trading post or wizard’s workshop.
+
+Tap the companion at base camp or the quest button for a treasure hunt. Find three sparkling items in any order and collect 15 coins once per world and player. Hunting works even on locked islands. It never changes brushing progress or streaks.
 
 Each session visits all six zones. The egg cracks in zone three and hatches in zone six even if tracking drops out. The four lights below it show the items collected this zone. Finish the first stop to keep that world’s companion. Both camera and timer sessions count. Replays and free play count toward habits and pay coins without advancing the route. Leaving early gives no rewards.
 
@@ -28,7 +32,7 @@ One brush on a local calendar day keeps a streak alive. The daily goal is two br
 
 ## Adding content
 
-Append new worlds in `journey.js` without reordering existing IDs. Include the island and landmark mapping, brush palette, mask name and eye position. Add the companion and color in `magic.js` and the mask eye spacing in `camera.js`. Provide the matching WebP files under `public/` for the world and mask, plus `public/art/` for the baby and drop. Generate fallback frames with `FROM_BRUSH=<first new brush ID> node stills.mjs` against a local production build and rebuild. Run `npm test` for route, art and gear checks. Changing the number of stops or chapters per world requires migrating the stored stage IDs.
+Append new worlds in `journey.js` without reordering existing IDs. Include the island and landmark mapping, brush palette, mask name and eye position. Choose a starting terrain and add a treasure hunt story in `map.js`. The island coordinates and landmark layouts live in `voyage.js`, bridge unlocks in `journey.js` and hunt rewards in `relics.js`. Add the companion and color in `magic.js` and the mask eye spacing in `camera.js`. Provide the matching WebP files under `public/` for the world and mask, plus `public/art/` for the baby and drop. Generate fallback frames with `FROM_BRUSH=<first new brush ID> node stills.mjs` against a local production build and rebuild. Run `npm test` for route, art and gear checks. Changing the number of stops or chapters per world requires migrating the stored stage IDs.
 
 ## Comparison
 

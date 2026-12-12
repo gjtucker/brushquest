@@ -1,0 +1,797 @@
+body:has(.realm) {
+  overflow: hidden;
+}
+body:has(.realm) main {
+  padding: 0;
+  min-height: 0;
+}
+.realm {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - var(--header));
+  isolation: isolate;
+  --edge: clamp(12px, 3vw, 58px);
+}
+.map-port {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+}
+.map-port:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #09266c50,
+    transparent 24%,
+    transparent 69%,
+    #122658a1
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+.map-port.panning,
+.panning * {
+  cursor: grabbing;
+}
+.terrain {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.terrain img,
+.terrain svg,
+.terrain span,
+.terrain small {
+  pointer-events: none;
+}
+.ground {
+  position: absolute;
+  width: 1000px;
+  height: 622px;
+  filter: drop-shadow(0 30px 26px #17225157);
+}
+.roads {
+  width: 3400px;
+  height: 2520px;
+  position: absolute;
+  left: -1200px;
+  top: -1720px;
+  fill: none;
+  stroke-linecap: round;
+}
+.lane path:first-child {
+  stroke: #8e481265;
+  stroke-width: 23;
+}
+.lane path:nth-child(2) {
+  stroke: #ffdb8a;
+  stroke-width: 18;
+}
+.lane path:nth-child(3) {
+  stroke: #eda957;
+  stroke-width: 13;
+  stroke-dasharray: 1 12;
+}
+.lane.lit path:nth-child(3) {
+  stroke: #ffffe7;
+  stroke-width: 11;
+  stroke-dasharray: 1 19;
+}
+.crossing path:first-child {
+  stroke: #572c15;
+  stroke-width: 36;
+}
+.crossing path:nth-child(2) {
+  stroke: #b7834e;
+  stroke-width: 32;
+}
+.crossing path:nth-child(3) {
+  stroke: #ffe2a1;
+  stroke-width: 30;
+  stroke-dasharray: 5 11;
+  stroke-linecap: butt;
+}
+.crossing:not(.lit) path:first-child {
+  stroke: none;
+}
+.crossing:not(.lit) path:nth-child(2) {
+  stroke: #6a3c7470;
+  stroke-width: 12;
+  stroke-dasharray: 1 22;
+}
+.crossing:not(.lit) path:nth-child(3) {
+  stroke: #fff8dc;
+  stroke-width: 8;
+  stroke-dasharray: 1 22;
+  stroke-linecap: round;
+}
+.terrain button {
+  position: absolute;
+  touch-action: none;
+}
+.terrain .poi {
+  width: 112px;
+  height: 117px;
+  margin: 0;
+  translate: -50% -84%;
+  border-radius: 42%;
+  display: block;
+  transform-origin: center bottom;
+}
+.structure {
+  position: absolute;
+  inset: auto -2% 0;
+  transition: scale 0.18s;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 9px 4px #39210978);
+}
+.structure img {
+  width: 100%;
+  display: block;
+}
+.poi.stop0 .structure {
+  inset: auto 5% 0;
+}
+.poi.stop4 .structure {
+  inset: auto 8% 0;
+}
+.poi.treasure .structure {
+  width: 105%;
+  filter: drop-shadow(0 4px 6px #7e361280) drop-shadow(0 0 16px #ffdd47);
+}
+.poi .seal {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#fffaca, #ffb72f);
+  box-shadow:
+    0 4px 0 #bd641d,
+    0 6px 12px #29245180;
+  color: #672e13;
+  width: 44px;
+  aspect-ratio: 1;
+  position: absolute;
+  border: 3px solid white;
+  border-radius: 50%;
+  bottom: 4px;
+  right: 0;
+}
+.poi.future .seal {
+  background: linear-gradient(#5068a7, #203166);
+  color: #fff;
+  border-color: #ccdbff;
+  box-shadow: 0 3px #10174d;
+  width: 36px;
+}
+.poi.cleared .seal {
+  background: linear-gradient(#80fff0, #00d3ae);
+  box-shadow: 0 3px #007c87;
+  color: #182865;
+}
+.poi.current .seal {
+  background: linear-gradient(#fff686, #ffb618);
+  animation: pulse 1.8s infinite;
+}
+.poi.current .structure,
+.poi.choice .structure {
+  filter: drop-shadow(0 2px 6px #8441048c) drop-shadow(0 0 12px #fff478);
+}
+.poi .caption,
+.island-title {
+  position: absolute;
+  white-space: nowrap;
+  font: 600 19px var(--head);
+  padding: 4px 13px;
+  border-radius: 40px;
+  box-shadow:
+    inset 0 1px 2px #ffffff62,
+    0 3px 5px #13245255;
+  background: #142666eb;
+}
+.poi .caption {
+  top: 104%;
+  left: 50%;
+  translate: -50%;
+  display: none;
+}
+.poi:is(.current, .choice, .cleared) .caption,
+.poi:is(:hover, :focus-visible) .caption {
+  display: block;
+}
+.poi:is(:hover, :focus-visible) {
+  z-index: 4;
+}
+.poi:is(:hover, :focus-visible) .structure {
+  scale: 1.08;
+}
+.poi.current .caption {
+  color: #442809;
+  background: #ffea86;
+  border: 2px solid #fffde2;
+}
+.island-title {
+  translate: -50% -50%;
+  font-size: 24px;
+  padding: 7px 18px;
+  gap: 8px;
+  background: linear-gradient(#234a96, #0f2659);
+  border: 2px solid #ffe8a9;
+  box-shadow: 0 4px #172159;
+  z-index: 2;
+}
+.island-title small {
+  color: #ffeb9f;
+}
+.island-title.open svg {
+  color: #ffd946;
+}
+.realm .dust {
+  z-index: 0;
+}
+.roamer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: translate 0.62s cubic-bezier(0.22, 0.76, 0.4, 1);
+}
+.roamer .traveller {
+  width: 105px;
+  left: -52px;
+  bottom: -6px;
+  transform: none;
+  filter: drop-shadow(0 8px 5px #31265e77);
+}
+.roamer:before {
+  position: absolute;
+  content: '';
+  width: 75px;
+  height: 24px;
+  background: #38401860;
+  left: -37px;
+  bottom: -11px;
+  border-radius: 50%;
+  filter: blur(4px);
+}
+.roamer:after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  bottom: 96px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  width: 24px;
+  height: 17px;
+  background: #ffcc29;
+  animation: bob 1.6s ease-in-out infinite;
+}
+.relic {
+  translate: -50% -50%;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(#ffd12b, transparent 71%);
+}
+.relic:before,
+.relic:after {
+  content: '';
+  pointer-events: none;
+  width: 23px;
+  height: 29px;
+  background: white;
+  position: absolute;
+  clip-path: polygon(
+    50% 0,
+    62% 36%,
+    100% 50%,
+    62% 63%,
+    50% 100%,
+    38% 63%,
+    0 50%,
+    38% 36%
+  );
+  left: 0;
+  top: 1%;
+  animation: twinkle 1.7s infinite;
+}
+.relic:after {
+  top: 50%;
+  left: 80%;
+  animation-delay: -1s;
+}
+.relic img {
+  width: 80%;
+  filter: drop-shadow(0 4px 2px #65371590) drop-shadow(0 0 4px #ffbf00);
+  animation: bob 2.3s ease-in-out infinite;
+}
+.compact .poi .caption {
+  font-size: 25px;
+}
+.compact .island-title {
+  font-size: 30px;
+}
+.chart .island-title {
+  top: auto;
+  font-size: 63px;
+  padding: 13px 32px;
+  translate: -50% -200%;
+  border-width: 5px;
+  border-radius: 90px;
+}
+.chart .island-title small,
+.chart .poi .caption,
+.chart .seal,
+.chart .island-title svg,
+.chart .relic {
+  display: none;
+}
+.chart .island-title:before {
+  content: '';
+  position: absolute;
+  inset: -240px -170px -154px;
+}
+.chart .island-title.open {
+  background: #1d477f;
+  color: #ffec8e;
+}
+.terrain button[hidden],
+.chart .roamer,
+.chart ~ .map-hint span:first-child,
+.map-port:not(.chart) ~ .map-hint span:last-child {
+  display: none;
+}
+.chart .here .island-title {
+  background: #ffdc66;
+  color: #502708;
+  box-shadow: 0 0 32px #ffff8d;
+}
+.map-hint span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.identity,
+.sailing,
+.tools,
+.quest-log,
+.map-hint {
+  position: absolute;
+  z-index: 2;
+}
+.identity,
+.sailing {
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+}
+.identity {
+  top: 1%;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.identity h1 {
+  line-height: 1;
+}
+.realm .identity .atlas-link {
+  color: #fff;
+  font: 700 clamp(30px, 5.6svh, 62px)/1.05 var(--head);
+  gap: 7px;
+  text-transform: none;
+  letter-spacing: -0.018em;
+  text-shadow: var(--title-shadow);
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  border: none;
+  padding: 0;
+  -webkit-text-stroke: 0.045em #122e78;
+  paint-order: stroke fill;
+  display: flex;
+  margin: auto;
+}
+.identity .atlas-link svg {
+  filter: drop-shadow(0 2px 2px #153173);
+}
+.identity .region,
+.map-hint {
+  background: #0c2667cf;
+  border-radius: 30px;
+  box-shadow: 0 2px 4px #10224969;
+  font: 600 16px var(--head);
+  padding: 6px 14px;
+  gap: 6px;
+  border: 1px solid #b8d8ff7a;
+  color: #fff1b1;
+}
+.identity .region {
+  margin-top: 10px;
+}
+.identity .round,
+.realm .tools button {
+  height: 43px;
+  width: 43px;
+  backdrop-filter: none;
+}
+.tools {
+  right: var(--edge);
+  top: 45%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 11px;
+}
+#overview-map[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--mint);
+}
+.map-hint {
+  bottom: 5%;
+  left: var(--edge);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font-size: 15px;
+  color: #fff;
+}
+.quest-log {
+  top: 2%;
+  left: var(--edge);
+  font: 600 19px var(--head);
+  text-align: left;
+  background: linear-gradient(155deg, #255ab3, #111f68);
+  border: 2px solid #b3e7ff;
+  box-shadow: var(--edge-light);
+  border-radius: 45px;
+  padding: 6px 18px 6px 5px;
+  gap: 5px;
+}
+.quest-log > img {
+  width: 60px;
+  filter: drop-shadow(0 2px 3px #19134f);
+}
+.quest-log small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: #ffeb96;
+}
+.quest-log small img {
+  width: 25px;
+}
+.quest-log.claimable {
+  border-color: #ffda43;
+  box-shadow: 0 0 24px #ffd543;
+}
+.sailing {
+  bottom: 2%;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.sailing button.cta {
+  font: 700 clamp(23px, 3.7svh, 36px) var(--head);
+  padding: 0.45em 1.45em;
+  gap: 0.42em;
+}
+.sailing .links {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 26px;
+  background: #0b256eb8;
+  border: 1px solid #a6e3ff65;
+  padding: 2px 13px;
+}
+.sailing .link {
+  font-size: 16px;
+  margin: 0;
+  padding: 6px 3px;
+  gap: 6px;
+}
+.speaker,
+.finds {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.speaker img {
+  width: 28%;
+}
+.speaker {
+  text-align: left;
+}
+.finds {
+  width: 100%;
+  align-items: stretch;
+}
+.finds button {
+  flex: 1;
+  background: #0622577d;
+  border: 1px solid #9eceff77;
+  border-radius: 18px;
+  flex-direction: column;
+  font-size: 15px;
+  padding: 10px 3px;
+}
+.finds img {
+  width: 46px;
+}
+.finds .found {
+  background: #137375;
+  color: #abfff2;
+}
+.finish-links {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+.finish-links .link {
+  padding: 6px;
+  margin: 0;
+}
+@media (max-width: 950px) {
+  .quest-log {
+    font-size: 16px;
+    padding-right: 12px;
+  }
+  .quest-log > img {
+    width: 42px;
+  }
+  .identity {
+    gap: 10px;
+  }
+  .realm .identity .atlas-link {
+    font-size: clamp(24px, 4.4vw, 40px);
+  }
+}
+@media (max-width: 790px) {
+  .realm {
+    height: calc(100dvh - var(--header) - 76px - env(safe-area-inset-bottom));
+  }
+  .realm .identity {
+    top: 2px;
+  }
+  .identity .round,
+  .realm .tools button {
+    width: 36px;
+    height: 36px;
+  }
+  .identity .region {
+    font-size: 14px;
+    padding: 5px 10px;
+    margin-top: 6px;
+  }
+  .quest-log {
+    top: 16%;
+    padding: 4px 10px 4px 4px;
+    font-size: 14px;
+  }
+  .quest-log small {
+    font-size: 13px;
+  }
+  .quest-log small img {
+    width: 19px;
+  }
+  .sailing .link {
+    font-size: min(3.55vw, 16px);
+    gap: 4px;
+  }
+  .sailing .links {
+    gap: 8px;
+    padding: 1px 8px;
+  }
+  .sailing button.cta {
+    font-size: 23px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  .map-hint {
+    left: 50%;
+    translate: -50%;
+    bottom: 21%;
+    font-size: 12px;
+    padding: 4px 9px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 600px) {
+  .realm .identity .atlas-link {
+    font-size: min(8.15vw, 36px);
+  }
+  .tools {
+    top: 15%;
+    translate: none;
+    display: flex;
+  }
+  .tools svg {
+    width: 19px;
+  }
+  .quest-log {
+    top: 14%;
+    font-size: 13px;
+  }
+  .quest-log > img {
+    width: 39px;
+  }
+  .quest-log small {
+    margin-top: 0;
+  }
+}
+@media (max-height: 730px) and (max-width: 790px) {
+  .realm .identity .atlas-link {
+    font-size: 25px;
+  }
+  .map-hint {
+    display: none;
+  }
+  .sailing {
+    gap: 11px;
+    bottom: 1%;
+  }
+  .sailing button.cta {
+    font-size: 20px;
+  }
+  .tools {
+    top: 16%;
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  .realm .identity {
+    top: 0;
+  }
+  .realm .identity .atlas-link {
+    font-size: 22px;
+  }
+  .identity .region {
+    margin-top: 2px;
+  }
+  .tools {
+    right: 12px;
+    top: 30%;
+    display: grid;
+  }
+  .quest-log {
+    top: 0;
+  }
+  .map-hint {
+    display: none;
+  }
+  .sailing .links {
+    position: absolute;
+    left: -90%;
+    top: 0;
+    flex-direction: column;
+    translate: 0 -65%;
+    gap: 0;
+  }
+  .sailing button.cta {
+    font-size: 18px;
+  }
+}
+/* The map extends under the HUD so distant cliffs stay in view. */
+.realm {
+  --low: 0px;
+}
+.map-port {
+  inset: calc(-1 * var(--header)) 0 calc(-1 * var(--low));
+}
+.map-port:before {
+  background: linear-gradient(
+    #09245ac9,
+    #08266c61 15%,
+    transparent 30%,
+    transparent 65%,
+    #0b225dad
+  );
+}
+.terrain {
+  top: var(--header);
+}
+.map-port:not(.chart) .here .island-title {
+  display: none;
+}
+.chart .island-title {
+  font-size: var(--chart-text);
+  translate: -50% -200%;
+}
+.chart .island-title:before {
+  inset: -180px -55px -125px;
+}
+.chart .camp-trigger {
+  display: none;
+}
+.camp-trigger {
+  width: 140px;
+  height: 115px;
+  translate: -50% -82%;
+  filter: drop-shadow(0 6px 4px #342c466e);
+}
+.camp-trigger img {
+  position: absolute;
+  bottom: 5px;
+  width: 77%;
+  left: -1%;
+}
+.camp-trigger img + img {
+  bottom: -3%;
+  left: 62%;
+  width: 51%;
+}
+.camp-trigger b {
+  position: absolute;
+  left: 81%;
+  top: 1px;
+  font: 700 35px/1 var(--head);
+  color: #ffe74d;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px #6a3710;
+  animation: bob 2s infinite;
+}
+.camp-trigger.rewarded b {
+  display: none;
+}
+.poi .caption {
+  max-width: 260px;
+  white-space: normal;
+  line-height: 1.05;
+  width: max-content;
+}
+.compact .poi .caption {
+  max-width: 224px;
+}
+.poi.treasure .structure {
+  width: 96%;
+}
+@media (max-width: 790px) {
+  .realm {
+    --low: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 380px) {
+  .quest-log {
+    left: 7px;
+    gap: 2px;
+    max-width: 126px;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  .quest-log > img {
+    width: 34px;
+  }
+  .tools {
+    gap: 5px;
+    right: 9px;
+  }
+  .identity {
+    gap: 6px;
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  .sailing .links {
+    left: auto;
+    right: calc(50vw - 145px);
+    top: auto;
+    bottom: 2px;
+    translate: 0;
+  }
+  .realm .tools {
+    right: 10px;
+    top: 48%;
+    translate: 0 -50%;
+    gap: 5px;
+  }
+  .tools .round {
+    width: 32px;
+    height: 32px;
+  }
+  .quest-log {
+    top: 2px;
+  }
+}

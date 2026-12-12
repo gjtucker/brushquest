@@ -317,15 +317,53 @@ export function completed(p) {
   )
 }
 export const progressOf = (p) => completed(p).size
+// The first split leads out to two different islands. Opening the first
+// chest also opens both routes. All old chapter entrances remain reachable.
+export const crossings = [
+  [0, 1, 1],
+  [0, 2, 2],
+  [1, 5, 3],
+  [1, 5, 4],
+  [2, 5, 4],
+  [2, 5, 5],
+  [3, 5, 6],
+  [4, 5, 6],
+  [5, 5, 6],
+]
+export function requiredStops(stage) {
+  const stop = stage % stops
+  if (stop)
+    return paths(stage - stop)
+      .filter(([, to]) => to === stop)
+      .map(([from]) => stage - stop + from)
+  const base = stage - (stage % worldSize)
+  const chapter = (stage - base) / stops
+  const links = crossings
+    .filter(([, , to]) => to === chapter)
+    .map(([from, at]) => base + from * stops + at)
+  if (chapter === 1 || chapter === 2) links.push(base + 5)
+  return links
+}
 export function accessible(done, stage) {
   if (!Number.isInteger(stage) || stage < 0 || stage >= length) return false
-  if (done.has(stage)) return true
-  const stop = stage % stops
-  return !stop
-    ? stage % worldSize === 0 || done.has(stage - 1)
-    : paths(stage - stop).some(
-        ([from, to]) => stop === to && done.has(stage - stop + from),
-      )
+  return (
+    done.has(stage) ||
+    stage % worldSize === 0 ||
+    requiredStops(stage).some((n) => done.has(n))
+  )
+}
+export const destinations = (chapter) =>
+  crossings.filter(([from]) => from === chapter).map(([, , to]) => to)
+export function nextRegions(done, id, chapter) {
+  const exits = destinations(chapter)
+  const all = chapters.map((_, i) => i)
+  const available = all.filter(
+    (i) =>
+      accessible(done, baseFor(id, i)) &&
+      nextStage(done, baseFor(id, i)) != null,
+  )
+  const onward = exits.filter((i) => available.includes(i))
+  return onward.length ? onward : available.filter((i) => i !== chapter)
 }
 export function nextStage(done, base, from) {
   const local = from - base
