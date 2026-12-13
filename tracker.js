@@ -13,9 +13,75 @@ export function markerDetector(w, h) {
     map = new Uint8Array(n),
     queue = new Int32Array(n)
   const offsets = [1, -1, w, -w]
+  const red = new Uint8Array(n),
+    green = new Uint8Array(n),
+    blue = new Uint8Array(n),
+    histogram = new Uint32Array(256)
   return (pixels) => {
+    // Evening rooms give a noisy, orange picture. Average each pixel with
+    // its neighbours, then rescale the channels so the brightest surfaces
+    // (walls, teeth, eye whites) come out neutral and well exposed.
+    histogram.fill(0)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let r = 0,
+          g = 0,
+          b = 0,
+          count = 0
+        for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++)
+          for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) {
+            const j = 4 * (v * w + u)
+            r += pixels[j]
+            g += pixels[j + 1]
+            b += pixels[j + 2]
+            count++
+          }
+        const i = y * w + x
+        red[i] = r / count
+        green[i] = g / count
+        blue[i] = b / count
+        histogram[(red[i] * 77 + green[i] * 150 + blue[i] * 29) >> 8]++
+      }
+    let level = 255
+    for (let seen = 0; level > 40 && seen < n * 0.06; level--)
+      seen += histogram[level]
+    // Strongly coloured things, such as the cap itself, say nothing about
+    // the lamp, so only fairly neutral bright pixels vote.
+    let r = 0,
+      g = 0,
+      b = 0,
+      votes = 0
+    for (let i = 0; i < n; i++) {
+      const lo = Math.min(red[i], green[i], blue[i]),
+        hi = Math.max(red[i], green[i], blue[i])
+      if (hi < level || lo < hi * 0.3) continue
+      r += red[i]
+      g += green[i]
+      b += blue[i]
+      votes++
+    }
+    let kr = 1,
+      kb = 1
+    const kg = 1
+    if (votes > n * 0.01) {
+      // Only ever cool a warm picture, and limit the correction so a
+      // coloured wall is not mistaken for a lamp. Brightening as well made
+      // dark lips read as a red cap.
+      kr = Math.max(0.62, Math.min(1, g / r))
+      kb = Math.max(1, Math.min(1.9, g / b))
+    }
+    // Smoothing costs the smallest dots their colour, so use it only as far
+    // as the picture is actually grainy.
+    let grain = 0
+    for (let i = 0; i < n; i += 3) grain += Math.abs(pixels[4 * i + 1] - green[i])
+    const smooth = Math.max(0, Math.min(1, ((3 * grain) / n - 2.5) / 4)),
+      sharp = 1 - smooth
     for (let i = 0; i < n; i++)
-      map[i] = color(pixels[4 * i], pixels[4 * i + 1], pixels[4 * i + 2])
+      map[i] = color(
+        (pixels[4 * i] * sharp + red[i] * smooth) * kr,
+        (pixels[4 * i + 1] * sharp + green[i] * smooth) * kg,
+        (pixels[4 * i + 2] * sharp + blue[i] * smooth) * kb,
+      )
     // Find compact colored dots, excluding large regions such as clothes.
     const dots = []
     for (let i = 0; i < n; i++) {

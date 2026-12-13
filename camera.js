@@ -98,7 +98,14 @@ export function camera(view) {
     if (model && time - scanned > 125) {
       scanned = time
       try {
-        const f = model.read(canvas, time)
+        // Stay with the player when someone else walks into view.
+        const f = model.read(
+          canvas,
+          time,
+          pos
+            ? { x: pos.x / w, y: pos.y / h }
+            : face && { x: 1 - face.x, y: face.y },
+        )
         if (f) {
           seen = time
           face = f

@@ -12,8 +12,32 @@ export async function faceDetector() {
     },
   )
   return {
-    read(canvas, time) {
-      const detection = detector.detectForVideo(canvas, time).detections[0]
+    // near: where the brush cap or the last face was, as fractions of the
+    // unmirrored frame. With several people in view, follow the player:
+    // the large, central face that is closest to it.
+    read(canvas, time, near) {
+      const { width: w, height: h } = canvas
+      let detection = null,
+        best = 0
+      for (const d of detector.detectForVideo(canvas, time).detections) {
+        const box = d.boundingBox,
+          size = box.width / w,
+          x = (box.originX + box.width / 2) / w,
+          y = (box.originY + box.height / 2) / h
+        let score = size * (1 - Math.abs(x - 0.5))
+        if (near)
+          score *=
+            1 +
+            2 *
+              Math.max(
+                0,
+                1 - Math.hypot(x - near.x, ((y - near.y) * h) / w) / (1.8 * size),
+              )
+        if (score > best) {
+          best = score
+          detection = d
+        }
+      }
       if (!detection) return null
       const [left, right, , mouth] = detection.keypoints
       const width = detection.boundingBox.width / canvas.width

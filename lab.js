@@ -15,10 +15,10 @@ function generator(seed) {
   }
 }
 const kinds = ['dots', 'manual', 'electric', 'empty']
-export function scenario(seed, index, kind = kinds[index % 4]) {
+export function scenario(seed, index, kind = kinds[index % 4], room = 'bright') {
   const r = generator(seed ^ Math.imul(index + 1, 2654435761))
   const pick = (arr) => arr[Math.floor(r(0, arr.length))]
-  return {
+  const scene = {
     seed,
     index,
     kind,
@@ -48,6 +48,28 @@ export function scenario(seed, index, kind = kinds[index % 4]) {
     noise: r(0, 10),
     background: pick([0x7f938c, 0x254773, 0xa8c7d5, 0xb69689, 0x6f615b]),
   }
+  if (room !== 'dim') return scene
+  // An evening room: one warm lamp, a child standing back from the tablet
+  // with both hands on a brush turned partly away, and sometimes a second
+  // person in view. The camera raises its gain, which amplifies the noise.
+  return {
+    ...scene,
+    room,
+    light: r(0.14, 0.42),
+    warmth: r(0.12, 0.38),
+    noise: r(3, 9),
+    blur: r(0.2, 1.5),
+    distance: r(6.4, 10.2),
+    depth: r(0.1, 1.25),
+    background: pick([0xb8a58c, 0x8a7a66, 0x6f615b, 0xc9b79c, 0x9c8f86]),
+    twoHands: r() < 0.5,
+    bystander: r() < 0.5,
+    bystanderX: (r() < 0.5 ? -1 : 1) * r(1.9, 3.1),
+    bystanderY: r(0.2, 1.1),
+    bystanderScale: r(0.75, 1.5),
+    bystanderSkin: pick([0xffce9d, 0xd99d72, 0xa36449, 0x744233]),
+    exposure: r(88, 128),
+  }
 }
 function dispose(group) {
   const resources = new Set()
@@ -62,6 +84,8 @@ function dispose(group) {
 function build(p) {
   const scene = new T.Scene()
   scene.background = new T.Color(p.background)
+  // In an evening room the wall is as dim as the person in front of it.
+  if (p.exposure) scene.background.multiplyScalar(0.3 + 0.9 * p.light)
   const sphere = new T.SphereGeometry(1, 24, 16)
   const materials = new Map()
   function oval(parent, color, x, y, z, w, h, d) {
@@ -87,10 +111,19 @@ function build(p) {
   head.rotation.y = p.turn
   head.scale.set(p.headScale * p.shape, p.headScale, p.headScale)
   scene.add(head)
+  const ink = 0x2b1823
+  if (p.bystander) {
+    const other = new T.Group()
+    other.position.set(p.offset + p.bystanderX, p.height + p.bystanderY, -1.6)
+    other.scale.setScalar(p.bystanderScale)
+    scene.add(other)
+    person(other, p.bystanderSkin, 0x2c2622, 0x4b5563, 0)
+  }
   const skin = p.skin,
-    hair = p.hair,
-    ink = 0x2b1823
-  oval(head, p.shirt, 0, -1.58, -0.12, 1.36, 0.97, 0.66)
+    hair = p.hair
+  person(head, skin, hair, p.shirt, p.style)
+  function person(head, skin, hair, shirt, style) {
+  oval(head, shirt, 0, -1.58, -0.12, 1.36, 0.97, 0.66)
   oval(head, skin, 0, -0.64, 0, 0.35, 0.49, 0.34)
   oval(head, skin, 0, 0.41, 0, 0.86, 1.07, 0.85)
   oval(head, hair, 0, 1.02, -0.1, 0.94, 0.62, 0.9)
@@ -101,8 +134,8 @@ function build(p) {
     oval(head, 0xffffff, s * 0.286 - 0.028, 0.57, 0.89, 0.026, 0.026, 0.014)
     oval(head, hair, s * 0.3, 0.79, 0.744, 0.155, 0.033, 0.032).rotation.z =
       -s * 0.13
-    if (p.style === 1) oval(head, hair, s * 0.81, 0.81, -0.14, 0.25, 0.72, 0.6)
-    if (p.style === 2) oval(head, hair, s * 0.85, 1.3, -0.2, 0.45, 0.47, 0.49)
+    if (style === 1) oval(head, hair, s * 0.81, 0.81, -0.14, 0.25, 0.72, 0.6)
+    if (style === 2) oval(head, hair, s * 0.85, 1.3, -0.2, 0.45, 0.47, 0.49)
   }
   for (let i = -2; i <= 2; i++) {
     oval(
@@ -119,6 +152,7 @@ function build(p) {
   oval(head, skin, 0, 0.304, 0.853, 0.108, 0.089, 0.11)
   oval(head, 0x60252e, 0, 0.006, 0.8, 0.26, 0.117, 0.056)
   oval(head, 0xfffaf2, 0, 0.045, 0.848, 0.2, 0.043, 0.018)
+  }
   const origin = head.localToWorld(v(0, 0, 0.86))
   const shaft = v(
     p.side * Math.cos(p.tilt) * Math.cos(p.depth),
@@ -145,6 +179,20 @@ function build(p) {
     for (let i = -1; i <= 1; i++)
       oval(hand, skin, i * 0.12, 0.009, 0.132, 0.086, 0.194, 0.118)
     oval(hand, skin, -p.side * 0.144, 0.14, 0.12, 0.16, 0.09, 0.12)
+    if (p.twoHands) {
+      // The other fist wraps the handle nearer the cap.
+      const second = new T.Group()
+      second.position.copy(
+        brush.localToWorld(v(Math.min(3.35, p.grip + 0.95), 0, 0)),
+      )
+      second.scale.setScalar(p.headScale)
+      second.rotation.z = -p.side * 0.5
+      scene.add(second)
+      oval(second, skin, 0, 0, 0, 0.245, 0.24, 0.207)
+      oval(second, p.shirt, p.side * 0.5, -0.66, -0.13, 0.213, 0.78, 0.23)
+      for (let i = -1; i <= 1; i++)
+        oval(second, skin, i * 0.12, 0.009, 0.132, 0.086, 0.194, 0.118)
+    }
   }
   function project(point) {
     const { x, y } = point.clone().project(camera)
@@ -221,16 +269,30 @@ export function simulator(canvas) {
     const image = ctx.getImageData(0, 0, W, H)
     const r = generator(p.index + p.seed)
     const pixels = image.data
+    let gain = 1
+    if (p.exposure) {
+      let sum = 0
+      for (let i = 0; i < pixels.length; i += 4)
+        sum += 0.3 * pixels[i] + 0.59 * pixels[i + 1] + 0.11 * pixels[i + 2]
+      gain = Math.min(6, (p.exposure * pixels.length) / 4 / sum)
+    }
     for (let i = 0; i < pixels.length; i += 4) {
+      // Each channel has its own sensor noise once the gain is raised.
       const n = r(-p.noise, p.noise)
-      pixels[i] = pixels[i] * (1 + p.warmth) + n
-      pixels[i + 1] += n
-      pixels[i + 2] = pixels[i + 2] * (1 - p.warmth) + n
+      const m = p.exposure ? r(-p.noise, p.noise) : n
+      const o = p.exposure ? r(-p.noise, p.noise) : n
+      pixels[i] = (pixels[i] * (1 + p.warmth) + n) * gain
+      pixels[i + 1] = (pixels[i + 1] + m) * gain
+      pixels[i + 2] = (pixels[i + 2] * (1 - p.warmth) + o) * gain
     }
     ctx.putImageData(image, 0, 0)
     // Both estimators see the same raw image. Draw annotations only afterwards.
     const found = detect(pixels)
-    const face = detector?.read(canvas, performance.now())
+    const face = detector?.read(
+      canvas,
+      performance.now(),
+      found && { x: found.x / W, y: found.y / H },
+    )
     const measured = face ? { x: (1 - face.x) * W, y: face.y * H } : null
     const start = measured ?? mouth
     const axis =
@@ -408,6 +470,7 @@ export function lab(modal) {
   const el = modal.querySelector('.experiment')
   el.innerHTML = `<div class="controls"><label>Seed<input type="number" min="0" max="4294967295" step="1" value="42"></label>
   <select aria-label="Scene type"><option value="">Mixed scenes</option><option value="dots">Dotted cap</option><option value="manual">Manual brush</option><option value="electric">Plain electric</option><option value="empty">No brush</option></select>
+  <select aria-label="Room" id="room"><option value="bright">Bright room</option><option value="dim">Dim evening room</option></select>
   <label><input type="checkbox" id="facecheck">Use face detector</label>
   </div><div class="bench"><canvas></canvas><div class="measure"><h3></h3>
   <div class="results"></div><small></small></div></div>
@@ -425,11 +488,17 @@ export function lab(modal) {
   const slider = get('.scrub input'),
     check = get('#facecheck')
   const input = get('input'),
-    select = get('select')
+    select = get('select'),
+    room = get('#room')
   function render(review = null) {
     if (closed || !el.isConnected || !modal.open) return
     const index = review ?? rows.length
-    const p = scenario(Number(input.value), index, select.value || undefined)
+    const p = scenario(
+      Number(input.value),
+      index,
+      select.value || undefined,
+      room.value,
+    )
     const row = sim.render(p, check.checked ? detector : null)
     if (review === null) rows.push(row)
     slider.max = rows.length
@@ -472,6 +541,7 @@ export function lab(modal) {
     get('.scrub').hidden = rows.length < 2 || on
     get('#batch').textContent = on ? 'Stop' : 'Run 60 scenes'
     check.disabled =
+      room.disabled =
       input.disabled =
       select.disabled =
       get('#next').disabled =
@@ -483,7 +553,7 @@ export function lab(modal) {
     rows = []
     render()
   }
-  input.onchange = select.onchange = reset
+  input.onchange = select.onchange = room.onchange = reset
   get('#next').onclick = () => render()
   slider.oninput = () => render(Number(slider.value) - 1)
   check.onchange = async () => {

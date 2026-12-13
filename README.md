@@ -94,6 +94,17 @@ Open **Settings → Tracking lab** in a WebGL 2 browser. The lab renders local 3
 
 The mixed set cycles through a red dotted cap, manual brush, unmarked electric brush and no brush. Each scene varies the head, skin, hair, clothes, hand position, distance, tilt, depth, roll, scale, background, exposure, color temperature, blur and noise. Positions use a 320 × 240 pixel image before mirroring. The origin is at the upper left. Angles increase clockwise from the right. The yellow line is the projected mouth-to-handle direction, mint marks the live cap detector's result, and pink shows the uncalibrated estimate. Cyan shows the calibrated estimate from a separate upright scan.
 
+Choose **Dim evening room** for harder scenes modeled on a child brushing by lamplight: a warm color cast, sensor noise amplified by camera gain, a smaller face, a brush turned partly away, sometimes both hands on the handle and sometimes a second person in view. The cap tracker now smooths grainy frames and corrects a warm white balance before reading colors. With several faces in view, the game follows the large, central face nearest the cap. On 120 scenes per seed, 90 with a dotted cap and 30 without a brush, using the face detector:
+
+| Seed | Room | Cap within one radius, before | After | Right face with a second person, before | After |
+| --- | --- | --- | --- | --- | --- |
+| 42 | Dim | 38/90 | 76/90 | 19/62 | 47/62 |
+| 207 | Dim | 38/90 | 78/90 | 15/57 | 42/57 |
+| 42 | Bright | 76/81 in frame | 74/81 | n/a | n/a |
+| 207 | Bright | 82/84 in frame | 82/84 | n/a | n/a |
+
+Seed 42 was used for tuning and seed 207 as a check. Neither version reported a cap in the 60 empty scenes of either room. Across 270 bright scenes without a dotted cap on seeds 42, 207 and 7, false cap detections went from five to four, though not on the same scenes: the standard 60-scene run for seed 42 now reports one where it had none. A cap turned fully side-on or wrapped in a hand shows no dots and cannot be found in any light.
+
 - Cap success requires the detected center to be within a projected cap radius. Out-of-frame caps still count as trials. False cap detections count all positives on the three other scene types.
 - The shaft experiment looks for two contrasting edges along rays from the mouth. A success requires a direction within 15 degrees on an unmarked brush. Abstentions count as misses. The default test supplies the exact mouth position and face width. Select **Use face detector** to run the same local face model as the game and measure the effect of landmark error.
 - The simulator supports repeatable tuning and regression tests. It does not train a model, change your personal calibration or validate real-world performance. Validate on independent seeds and physical devices before changing thresholds. In particular, these stylized faces, simple backgrounds and still frames cannot capture all real lighting, motion and occlusion.
