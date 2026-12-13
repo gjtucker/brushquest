@@ -288,15 +288,18 @@ export const worlds = [
       : id < 9
         ? [0, 1, 2].map((i) => 3 * (id - 1) + i)
         : [
-            [6, 7, 8],
-            [16, 14, 17],
-            [10, 11, 12],
-            [21, 15, 18],
-            [7, 8, 22],
-            [17, 18, 20],
-            [19, 1, 2],
-            [16, 19, 15],
-            [13, 12, 23],
+            // Later worlds share landmark art. Each borrows the pieces
+            // that suit it: eggs and a volcano for dinosaurs, shells for
+            // pirates, crystals for the caves, and so on.
+            [9, 10, 5],
+            [12, 13, 16],
+            [7, 8, 13],
+            [20, 18, 17],
+            [3, 4, 5],
+            [17, 14, 16],
+            [15, 1, 2],
+            [15, 16, 17],
+            [11, 7, 8],
           ][id - 9],
 }))
 export const brushes = [
@@ -419,18 +422,11 @@ export function trip(stage) {
         ]
   const key = stage % worldSize
   // Six prompts follow an adjacent circuit. Rotate the starting tooth and
-  // alternate direction. Later missions mix different collection challenges.
+  // alternate direction.
   const order = Array.from(
     { length: 6 },
     (_, i) => (stage + (key % 2 ? -i : i) + 6) % 6,
   )
-  const games = order.map((_, i) =>
-    chapter === 0 && stop < 3
-      ? (stop + world.id) % 3
-      : (Math.floor((key + 3) / 3 ** (i % 4)) + world.id + Math.floor(i / 2)) %
-        3,
-  )
-  const target = 8 + ((key * 7 + world.id) % 16)
   return {
     stage,
     world,
@@ -438,10 +434,7 @@ export function trip(stage) {
     stop,
     title,
     order,
-    games,
-    game: games[0],
     finale: stop === 5,
-    target,
     name: world.name + ' · ' + world.islands[chapter] + ' · ' + title,
   }
 }
@@ -543,21 +536,39 @@ export function buy(p, it) {
   p.owned.push(it.type + it.id)
   return true
 }
-export function prize(p, world, first, finale, rand = Math.random) {
-  const coins = 4 + Math.floor(rand() * 6) + (finale ? 10 : 0)
+// Three chests wait at the end of a round. Every chest is drawn the same
+// way, so whichever one the player taps is as lucky as any other: the first
+// entry is the prize, saved at once, and the rest show what the others held.
+// Coins come in a small, middling and large pile, one of each.
+export function treasure(p, world, first, finale, rand = Math.random) {
   const themed = masks[world.mask]
-  let gift = null
-  if (first && p.owned.length === 0 && !owns(p, themed)) gift = themed
-  else if (rand() < 0.09) {
-    const local = worldGear(world.id).filter((m) => !owns(p, m))
-    const available = local.length ? local : masks.filter((m) => !owns(p, m))
-    gift = !owns(p, themed)
-      ? themed
-      : (available[Math.floor(rand() * available.length)] ?? null)
+  const shown = []
+  const pile = (tier) => [2, 5, 9][tier] + Math.floor(rand() * [3, 3, 4][tier])
+  const gear = () => {
+    if (rand() >= 0.09) return null
+    const free = (m) => !owns(p, m) && !shown.includes(m)
+    if (free(themed)) return themed
+    const local = worldGear(world.id).filter(free)
+    const available = local.length ? local : masks.filter(free)
+    return available[Math.floor(rand() * available.length)] ?? null
   }
-  if (gift) p.owned.push('mask' + gift.id)
-  p.coins += coins
-  return { coins, gift }
+  const tier = Math.floor(rand() * 3)
+  const won = { coins: pile(tier) + (finale ? 10 : 0), gift: null }
+  won.gift =
+    first && p.owned.length === 0 && !owns(p, themed) ? themed : gear()
+  if (won.gift) {
+    shown.push(won.gift)
+    p.owned.push('mask' + won.gift.id)
+  }
+  p.coins += won.coins
+  const rest = [0, 1, 2]
+    .filter((t) => t !== tier)
+    .map((t) => {
+      const other = { coins: pile(t), gift: gear() }
+      if (other.gift) shown.push(other.gift)
+      return other
+    })
+  return [won, ...rest]
 }
 export function gearArt(item) {
   if (item.type === 'mask')

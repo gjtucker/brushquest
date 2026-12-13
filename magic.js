@@ -112,7 +112,7 @@ export function burst(x, y, amount = 16, confetti = false) {
     animation.onfinish = () => piece.remove()
   }
 }
-function center(el) {
+export function center(el) {
   const box = el.getBoundingClientRect()
   return [box.left + box.width / 2, box.top + box.height / 2]
 }
@@ -154,9 +154,16 @@ export function fly(source, target, html) {
 }
 export const buddy = (id) =>
   `<div class="incubator" style="--tone:${tones[id]}" aria-hidden="true"><div class="hatchling">${art('baby', id)}</div><div class="egg"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="nest"></div></div>`
-export function hatch(step) {
+// The egg belongs to the round that first brings a friend along. In every
+// other round the friend is already out, catching what the player collects.
+export function hatch(step, fresh = true) {
   const el = document.querySelector('.incubator')
   if (!el) return
+  if (!fresh) {
+    el.classList.add('hatched', 'pal')
+    if (step) bounce(el)
+    return
+  }
   el.style.setProperty('--growth', step / 6)
   el.classList.toggle('cracking', step >= 2)
   el.classList.toggle('hatched', step >= 5)

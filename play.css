@@ -231,24 +231,6 @@ dialog.launch {
     rotate: -7deg;
   }
 }
-.charges {
-  display: flex;
-  gap: 6%;
-  justify-content: center;
-  width: 92%;
-}
-.charges i {
-  width: 17%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #152358;
-  box-shadow: inset 0 2px 3px #010936;
-  border: 1.5px solid #b3ecffb8;
-}
-.charges i.lit {
-  background: radial-gradient(circle at 40% 30%, white, var(--tone) 52%);
-  box-shadow: 0 0 8px var(--tone);
-}
 .collect b {
   display: flex;
   align-items: center;
@@ -487,16 +469,161 @@ body.show-finish.in-world:before {
   padding: 4px;
   gap: clamp(8px, 1.4svh, 16px);
 }
-.finish .stars img {
+.finish .stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.finish .stars span {
+  filter: none;
+  opacity: 1;
+  position: relative;
   width: clamp(30px, 5.5svh, 48px);
   aspect-ratio: 1;
+  animation: arrive 0.42s calc(var(--i) * 110ms) backwards;
+}
+.finish .stars img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.finish .stars img:first-child {
   filter: brightness(0.42) grayscale(1);
   opacity: 0.6;
 }
-.finish .stars .earned {
-  opacity: 1;
+/* A partly earned star fills from the left. */
+.finish .stars img:last-child {
+  clip-path: inset(0 calc(100% - var(--fill) * 100%) 0 0);
   filter: drop-shadow(0 3px 6px #ffbf1966);
-  animation: arrive 0.42s calc(var(--i) * 110ms) backwards;
+}
+.finish .pick {
+  margin: 0;
+  font-size: clamp(22px, 3.6svh, 34px);
+  text-shadow: 0 3px 6px #002d71;
+}
+.chests {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 28px);
+  width: min(560px, 94vw);
+}
+.chest {
+  position: relative;
+  flex: 1;
+  max-width: 170px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: arrive 0.5s calc(0.5s + var(--i) * 140ms) backwards;
+  transition:
+    scale 0.3s,
+    opacity 0.3s,
+    filter 0.3s;
+}
+.chest svg {
+  position: absolute;
+  inset: 12% 6% 0;
+  filter: hue-rotate(calc(var(--i) * 95deg)) drop-shadow(0 6px 8px #06124a99);
+}
+.picking .chest svg {
+  animation: wiggle 2.4s calc(var(--i) * 0.5s) infinite;
+}
+.picking .chest:is(:hover, :focus-visible) {
+  scale: 1.08;
+}
+@keyframes wiggle {
+  0%,
+  78%,
+  100% {
+    rotate: 0deg;
+  }
+  84% {
+    rotate: -6deg;
+  }
+  92% {
+    rotate: 6deg;
+  }
+}
+.chest > img {
+  position: absolute;
+  inset: 14% 0 0;
+  width: 100%;
+  height: 86%;
+  object-fit: contain;
+  display: none;
+  filter: drop-shadow(0 6px 8px #06124a99);
+}
+.chest.open svg {
+  display: none;
+}
+.chest.open > img {
+  display: block;
+  animation: arrive 0.45s both;
+}
+.chest .haul {
+  position: absolute;
+  inset: -22% 0 auto;
+  height: 62%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  pointer-events: none;
+}
+.chest.open .haul {
+  display: flex;
+  animation: rise 0.6s 0.25s both cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+.haul > :not(b) {
+  flex: 1;
+  min-height: 0;
+  max-width: 90%;
+  object-fit: contain;
+}
+.haul b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #081b59d9;
+  color: #ffe679;
+  font-size: clamp(15px, 2.4svh, 22px);
+  white-space: nowrap;
+}
+.haul b img {
+  width: 1.2em;
+  height: 1.2em;
+}
+.chest.chosen {
+  scale: 1.12;
+}
+.chest.missed {
+  scale: 0.82;
+  opacity: 0.7;
+  filter: saturate(0.6);
+}
+.finish.picking
+  :is(.wallet, .equip, .new-pals, .achievement, #victory, .cta, .finish-links) {
+  display: none;
+}
+.tally {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tally img {
+  width: 1.5em;
+  height: 1.5em;
+}
+/* A friend who has already hatched waits beside the player from the start. */
+.incubator.pal .egg,
+.incubator.pal .nest {
+  display: none;
 }
 .finish .showcase {
   position: relative;
@@ -731,5 +858,13 @@ body:has(.game):not(:has(.live-view)) header {
   }
   .finish h3 {
     font-size: 17px;
+  }
+}
+@media (max-height: 600px) {
+  .finish .pick {
+    font-size: 19px;
+  }
+  .chest {
+    max-width: 82px;
   }
 }

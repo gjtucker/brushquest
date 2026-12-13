@@ -8,7 +8,7 @@ import {
   masks,
   trip,
   progressOf,
-  prize,
+  treasure,
   gear,
   owns,
   buy,
@@ -34,7 +34,6 @@ const fresh = () => {
 }
 test('a year of distinct reachable trips, with all six prompts, complete art and matching shop items', () => {
   const done = new Set(),
-    trips = new Set(),
     names = new Set()
   assert(length >= 732)
   for (const w of worlds) {
@@ -57,9 +56,6 @@ test('a year of distinct reachable trips, with all six prompts, complete art and
         assert(accessible(done, n))
         const t = trip(n)
         assert.deepEqual([...t.order].sort(), [0, 1, 2, 3, 4, 5])
-        assert(t.games.every((g) => [0, 1, 2].includes(g)))
-        assert(t.target > 0 && t.target <= 24)
-        trips.add([w.id, t.order, t.games, t.target].join())
         names.add(t.name)
         done.add(n)
       }
@@ -67,7 +63,6 @@ test('a year of distinct reachable trips, with all six prompts, complete art and
     }
   }
   assert.equal(done.size, length)
-  assert.equal(trips.size, length)
   assert.equal(names.size, length)
 })
 test('either route opens the chest and next chapter, optional stops remain available', () => {
@@ -115,11 +110,19 @@ test('one payment per purchase, no duplicate gifts, per-player balances', () => 
     q = fresh()
   const it = brushes[2]
   assert(!buy(p, it))
-  const { gift, coins } = prize(p, worlds[0], true, false, () => 0)
-  assert.equal(coins, 4)
+  const [{ gift, coins }, ...others] = treasure(p, worlds[0], true, false, () => 0)
+  assert.equal(coins, 2)
   assert.equal(gift, masks[0])
-  assert.equal(prize(p, worlds[0], false, true, () => 0.999).coins, 19)
-  assert.equal(prize(p, worlds[0], false, false, () => 0).gift, masks[19])
+  assert.equal(p.coins, 2)
+  // The other chests hold the two remaining piles and never the same gear.
+  assert.deepEqual(
+    others.map((o) => o.coins),
+    [5, 9],
+  )
+  assert.equal(new Set([gift, ...others.map((o) => o.gift)]).size, 3)
+  assert(!others.some((o) => owns(p, o.gift)))
+  assert.equal(treasure(p, worlds[0], false, true, () => 0.999)[0].coins, 22)
+  assert.equal(treasure(p, worlds[0], false, false, () => 0)[0].gift, masks[19])
   p.coins = it.price
   assert(buy(p, it))
   assert(owns(p, it) && !owns(q, it))
@@ -127,7 +130,7 @@ test('one payment per purchase, no duplicate gifts, per-player balances', () => 
   assert.equal(p.coins, 0)
   assert.equal(q.coins, 0)
   p.owned = masks.map((m) => 'mask' + m.id)
-  assert.equal(prize(p, worlds[0], false, false, () => 0).gift, null)
+  assert.equal(treasure(p, worlds[0], false, false, () => 0)[0].gift, null)
 })
 test('local vacation dates repair streaks across year boundaries and clear independently', () => {
   const p = fresh(),
@@ -235,7 +238,7 @@ test('ten themed wearables per world retain stable IDs and usable art', () => {
     }
     const p = fresh()
     for (let i = 0; i < items.length; i++) {
-      const { gift } = prize(p, w, i === 0, false, () => 0)
+      const [{ gift }] = treasure(p, w, i === 0, false, () => 0)
       assert.equal(gift.world, w.id)
       p.mask = gift.id
       assert.equal(gear(p, 'mask'), gift)

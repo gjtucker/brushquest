@@ -53,6 +53,11 @@ try {
   assert.match(await page.textContent('#status'), /Sunny hatched/)
   await page.screenshot({ path: '/tmp/hatched.jpg' })
   await page.clock.runFor(20000)
+  assert.match(await page.textContent('.finish'), /Pick a treasure chest/)
+  assert(!(await page.locator('.finish .cta').isVisible()))
+  await click('.chest:nth-child(2)')
+  assert.equal(await page.locator('.chest.open').count(), 3)
+  assert.equal(await page.locator('.chest.chosen').count(), 1)
   for (const [width, height] of [
     [320, 568],
     [375, 667],
@@ -67,7 +72,7 @@ try {
     await page.screenshot({ path: '/tmp/reveal' + width + '.jpg' })
   }
   assert.match(await page.textContent('.new-pals'), /Sunny/)
-  assert.match(await page.textContent('.finish'), /6 of 6/)
+  assert.match(await page.textContent('.finish'), /60 of 60/)
   await click('.finish .link')
   await page.screenshot({ path: '/tmp/rewards.jpg' })
   assert.equal(await page.locator('.card:not(.unowned)').count(), 2)

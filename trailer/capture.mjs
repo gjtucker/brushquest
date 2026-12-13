@@ -159,7 +159,9 @@ mark('finish')
 // 4. Rewards, the gifted AR mask and a victory photo.
 record('finish')
 await kid({ pose: 'idle', wide: 0 })
-await seconds(4.2)
+await seconds(2.6)
+await tap('.chest:nth-child(2)')
+await seconds(2)
 if (await p.locator('.equip').count()) {
   await tap('.equip')
   await seconds(1.3)

@@ -36,21 +36,8 @@ import { islands, middle, points, viewport } from './voyage.js'
 import { quest, claim, discover, bounty } from './relics.js'
 const $ = (s) => document.querySelector(s)
 const terrain = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 5, 7, 10, 2, 9, 1, 11, 7]
-const neighbors = [
-  [2, 5, 7, 8, 3, 10],
-  [8, 0, 3, 1, 5, 7],
-  [9, 0, 7, 2, 8, 3],
-  [0, 7, 2, 3, 8, 10],
-  [11, 6, 7, 4, 10, 3],
-  [0, 9, 2, 5, 6, 8],
-  [11, 5, 10, 6, 4, 9],
-  [3, 2, 10, 7, 4, 0],
-  [0, 2, 1, 8, 3, 9],
-  [2, 5, 4, 9, 6, 0],
-  [6, 11, 7, 10, 4, 3],
-  [6, 4, 10, 11, 5, 9],
-]
-const lands = (w) => [terrain[w.id], ...neighbors[terrain[w.id]]]
+// Every island in a world stands on that world's own ground.
+const lands = (w) => Array(7).fill(terrain[w.id])
 const xy = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px'
 const camps = [0, 1, 2, 3, 4, 4, 5]
 const buildings = [
