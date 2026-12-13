@@ -12,12 +12,12 @@ const lerp = (a, b, k) => a + (b - a) * k
 // the direction of the handle. Order matches family.js: top left, top front,
 // top right, bottom right, bottom front, bottom left. The child's left is +x.
 const zones = [
-  { at: [0.2, 0.07, 0.83], tilt: 0.26, depth: 1.02 },
+  { at: [0.12, 0.07, 0.86], tilt: 0.3, depth: 0.95 },
   { at: [0.0, 0.07, 0.9], tilt: 0.42, depth: 0.9 },
   { at: [-0.2, 0.07, 0.83], tilt: 0.56, depth: 0.82 },
   { at: [-0.2, -0.07, 0.83], tilt: 0.66, depth: 0.8 },
   { at: [0.0, -0.07, 0.9], tilt: 0.52, depth: 0.88 },
-  { at: [0.2, -0.07, 0.83], tilt: 0.36, depth: 1.0 },
+  { at: [0.12, -0.07, 0.86], tilt: 0.4, depth: 0.93 },
 ]
 
 function wall() {
@@ -231,7 +231,7 @@ export function createKid(canvas, look = {}) {
     oval(hand, skin, i * 0.105, 0.02, 0.15, 0.075, 0.2, 0.12)
   oval(hand, skin, 0.17, 0.15, 0.1, 0.17, 0.09, 0.12)
   const forearm = limb(scene, skin, 0.2)
-  const sleeve = limb(scene, shirt, 0.3)
+  const sleeve = limb(scene, shirt, 0.31)
 
   const state = { pose: 'idle', zone: 1, wide: 0 }
   // Smoothed values, advanced once per rendered frame.
@@ -288,24 +288,6 @@ export function createKid(canvas, look = {}) {
     lower.visible = open > 0.4
     lower.position.y = lerp(-0.03, -0.1, open)
 
-    // Scrub along the tooth row with a small circular wobble.
-    const stroke = now.brush * Math.sin(t * 16.4)
-    const along = z.at[0] === 0 ? v(1, 0, 0) : v(0.45, 0, -0.9)
-    const local = now.at
-      .clone()
-      .addScaledVector(along, 0.085 * stroke)
-      .add(v(0, 0.035 * now.brush * Math.cos(t * 16.4), 0))
-    const target = head.localToWorld(local)
-    // Blend from resting below the frame, to showing the cap, to brushing,
-    // to holding the brush up beside a grin.
-    const show = v(-0.12, -0.12, 1.0)
-    const rest = v(-1.5, -3.9, 1.3)
-    const up = v(-1.45, 1.0, 0.7)
-    const tip = rest
-      .clone()
-      .lerp(head.localToWorld(show.clone()), ease(now.raise))
-      .lerp(target, ease(now.brush))
-      .lerp(up, ease(now.cheer))
     const tilt = lerp(lerp(0.3, now.tilt, now.brush), 1.5, now.cheer),
       depth = lerp(lerp(1.1, now.depth, now.brush), 0.25, now.cheer)
     const wobble = 0.05 * now.brush * Math.sin(t * 16.4 + 0.6)
@@ -314,6 +296,25 @@ export function createKid(canvas, look = {}) {
       -Math.sin(tilt + wobble) * Math.cos(depth),
       Math.sin(depth),
     )
+    // While brushing, the bristles sit inside the mouth: the handle enters
+    // at the lips and the head is hidden behind them. Scrub in and out
+    // along the handle with a small circular wobble.
+    const stroke = now.brush * Math.sin(t * 16.4)
+    const target = head
+      .localToWorld(
+        now.at.clone().add(v(0, 0.03 * now.brush * Math.cos(t * 16.4), 0)),
+      )
+      .addScaledVector(shaft, -0.33 + 0.085 * stroke)
+    // Blend from resting below the frame, to showing the cap, to brushing,
+    // to holding the brush up beside a grin.
+    const show = v(-0.12, -0.12, 1.0)
+    const rest = v(-1.5, -3.9, 1.3)
+    const up = v(-1.5, 1.0, 0.75)
+    const tip = rest
+      .clone()
+      .lerp(head.localToWorld(show.clone()), ease(now.raise))
+      .lerp(target, ease(now.brush))
+      .lerp(up, ease(now.cheer))
     brush.position.copy(tip)
     brush.scale.setScalar(0.5)
     brush.quaternion.setFromUnitVectors(v(1, 0, 0), shaft)
@@ -322,12 +323,22 @@ export function createKid(canvas, look = {}) {
     hand.position.copy(grip)
     hand.quaternion.copy(brush.quaternion)
     hand.rotateZ(Math.PI / 2)
-    const elbow = v(-1.75, -2.75, 0.75)
-      .lerp(v(-2.9, -1.9, 0.5), ease(now.cheer))
-      .add(body.position)
-    const wrist = grip.clone().add(elbow.clone().sub(grip).setLength(0.2))
-    forearm(wrist, elbow)
-    sleeve(elbow.clone().lerp(wrist, 0.22), elbow.clone().add(v(0.25, -0.9, -0.5)))
+    // Two-bone arm from the shoulder to the hand, elbow out and down.
+    const shoulder = v(-1.42, -1.5, -0.05).add(body.position)
+    const reach = grip.clone().sub(shoulder)
+    const armA = 1.45,
+      armB = 1.55
+    const d = Math.min(reach.length(), armA + armB - 0.02)
+    const dir = reach.clone().normalize()
+    const a = (armA * armA - armB * armB + d * d) / (2 * d)
+    const bend = v(-0.75, -0.6, 0.35)
+    bend.addScaledVector(dir, -bend.dot(dir)).normalize()
+    const elbow = shoulder
+      .clone()
+      .addScaledVector(dir, a)
+      .addScaledVector(bend, Math.sqrt(Math.max(0, armA * armA - a * a)))
+    forearm(grip.clone().lerp(elbow, 0.1), elbow)
+    sleeve(shoulder, elbow.clone().lerp(shoulder, 0.12))
     renderer.render(scene, camera)
     // Ground truth in the unmirrored frame, for debugging the tracker.
     const project = (p) => {
