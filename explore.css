@@ -56,11 +56,7 @@ body:has(.realm) main {
   filter: drop-shadow(0 30px 26px #17225157);
 }
 .roads {
-  width: 3400px;
-  height: 2520px;
   position: absolute;
-  left: -1200px;
-  top: -1720px;
   fill: none;
   stroke-linecap: round;
 }
@@ -109,6 +105,13 @@ body:has(.realm) main {
   stroke-width: 8;
   stroke-dasharray: 1 22;
   stroke-linecap: round;
+}
+.chart .crossing:not(.lit) path:nth-child(n + 2) {
+  stroke-width: calc(var(--chart-text) * 0.36);
+  stroke-dasharray: 1px calc(var(--chart-text) * 0.64);
+}
+.chart .crossing:not(.lit) path:nth-child(3) {
+  stroke-width: calc(var(--chart-text) * 0.22);
 }
 .terrain button {
   position: absolute;
@@ -318,7 +321,7 @@ body:has(.realm) main {
   top: auto;
   font-size: 63px;
   padding: 13px 32px;
-  translate: -50% -200%;
+  translate: -50% calc(-50% - 210px);
   border-width: 5px;
   border-radius: 90px;
 }
@@ -601,6 +604,11 @@ body:has(.realm) main {
     white-space: nowrap;
   }
 }
+@media (max-width: 790px) {
+  .chart ~ .map-hint {
+    bottom: 122px;
+  }
+}
 @media (max-width: 600px) {
   .realm .identity .atlas-link {
     font-size: min(8.15vw, 36px);
@@ -699,7 +707,6 @@ body:has(.realm) main {
 }
 .chart .island-title {
   font-size: var(--chart-text);
-  translate: -50% -200%;
 }
 .chart .island-title:before {
   inset: -180px -55px -125px;

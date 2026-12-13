@@ -1,4 +1,49 @@
 import { extras, wearSrc } from './wearables.js'
+// Widths of successive rows, from the landing island to the far shore.
+// The same rows drive both the geography and the bridge unlock rules.
+const routes = [
+  [1, 2],
+  [1, 2],
+  [1, 2, 1],
+  [1, 2, 1],
+  [1, 2, 2],
+  [1, 2, 2],
+  [1, 2, 3],
+  [1, 2, 2, 1],
+  [1, 2, 3, 1],
+  [1, 2, 3, 1],
+  [1, 2, 3, 2],
+  [1, 2, 2, 2, 1],
+  [1, 2, 3, 2, 1],
+  [1, 2, 3, 3],
+  [1, 2, 3, 3, 1],
+  [1, 2, 3, 2, 2],
+  [1, 2, 3, 2, 2, 1],
+  [1, 2, 3, 3, 2],
+]
+const fullRoute = [0, 1, 2, 3, 4, 5]
+function chart(world, rows, pins) {
+  const crossings = []
+  let count = 0
+  for (const [row, width] of rows.entries()) {
+    const prev = rows[row - 1] ?? 0
+    for (let a = 0; a < prev; a++) {
+      for (let b = 0; b < width; b++) {
+        // Connect adjacent lanes, with forks and joins at changes of width.
+        if (
+          prev > 1 &&
+          width > 1 &&
+          Math.abs(a - (prev - 1) / 2 - b + (width - 1) / 2) > 0.5
+        )
+          continue
+        crossings.push([count - prev + a, row === 1 ? b + 1 : 5, count + b])
+      }
+    }
+    count += width
+  }
+  const islands = world.names.slice(0, count)
+  return { ...world, islands, pins, rows, crossings, size: count * pins.length }
+}
 // Each stop on an island is one full session. Earlier sessions get credit on first load.
 export const worlds = [
   [
@@ -164,6 +209,7 @@ export const worlds = [
       'Pirate Fair',
       'Crow’s Nest',
       'Gold Haven',
+      'Rumrunner Reef',
     ],
   ],
   [
@@ -179,6 +225,7 @@ export const worlds = [
       'Ruby Revel',
       'Quartz Peak',
       'Gem Palace',
+      'Prism Lake',
     ],
   ],
   [
@@ -194,6 +241,8 @@ export const worlds = [
       'Bell Plaza',
       'Piston Peak',
       'Brass Keep',
+      'Spring Works',
+      'Chime Court',
     ],
   ],
   [
@@ -209,6 +258,8 @@ export const worlds = [
       'Moth Ball',
       'Misty Rise',
       'Luna Hall',
+      'Glowfen',
+      'Mothlight',
     ],
   ],
   [
@@ -224,6 +275,9 @@ export const worlds = [
       'Sun Parade',
       'Condor Peak',
       'Solar Throne',
+      'Sun Vault',
+      'Macaw Falls',
+      'Solstice',
     ],
   ],
   [
@@ -239,6 +293,9 @@ export const worlds = [
       'Clown Fair',
       'High Wire',
       'Circus Crown',
+      'Drum Roll',
+      'Ribbon Loop',
+      'Sky Parade',
     ],
   ],
   [
@@ -254,6 +311,10 @@ export const worlds = [
       'Rodeo Ring',
       'Mesa Ridge',
       'Gold Fort',
+      'Sage Trail',
+      'Copper Mine',
+      'Rowdy Ridge',
+      'Last Chance',
     ],
   ],
   [
@@ -269,26 +330,34 @@ export const worlds = [
       'Flash Fair',
       'Gale Peak',
       'Storm Throne',
+      'Static Isle',
+      'Squall Bay',
+      'Volt Tower',
+      'Tempest Eye',
     ],
   ],
-].map(([name, item, glyph, places, islands], id) => ({
-  id,
-  name,
-  item,
-  glyph,
-  places,
-  islands,
-  background: './world' + id + '.webp',
-  mask: id < 9 ? [0, 1, 2, 3, 5, 6, 4, 7, 8][id] : id + 1,
-  brush: id + 2,
-  thumbnail: './art/atlas' + id + '.webp',
-  ground: './art/land' + id + '.webp',
-  // Sky Islands uses sky sprites. The original eight sets start at place0.
-  landmarks:
-    id === 0
-      ? []
-      : [0, 1, 2].map((i) => 3 * (id < 9 ? id - 1 : id) + i),
-}))
+].map(([name, item, glyph, places, islands], id) =>
+  chart(
+    {
+      id,
+      name,
+      item,
+      glyph,
+      places,
+      names: islands,
+      background: './world' + id + '.webp',
+      mask: id < 9 ? [0, 1, 2, 3, 5, 6, 4, 7, 8][id] : id + 1,
+      brush: id + 2,
+      thumbnail: './art/atlas' + id + '.webp',
+      ground: './art/land' + id + '.webp',
+      // Sky Islands uses sky sprites. The original eight sets start at place0.
+      landmarks:
+        id === 0 ? [] : [0, 1, 2].map((i) => 3 * (id < 9 ? id - 1 : id) + i),
+    },
+    routes[id],
+    id < 2 ? [0, 1, 2, 5] : id < 4 ? [0, 1, 2, 3, 5] : fullRoute,
+  ),
+)
 export const brushes = [
   ['Classic', '#ef352f', '#ffb52e', '#24202c'],
   ['Seafoam', '#0abbaa', '#fff9b5', '#00a0cc'],
@@ -372,10 +441,40 @@ export const chapters = [
   ['Festival time', 'ribbons', 'Collect ribbons for the parade.'],
   ['Summit climb', 'flags', 'Raise a flag at every checkpoint.'],
   ['Royal delivery', 'jewels', 'Carry the jewels to the royal vault.'],
+  ['Hidden harbor', 'shells', 'Chart a course through the hidden harbor.'],
+  ['Star relay', 'sparks', 'Pass a spark from beacon to beacon.'],
+  ['Cloud race', 'kites', 'Fly a kite at each turn.'],
+  ['Crown quest', 'crowns', 'Gather the crowns at the end of the trail.'],
 ]
+// A save slot is always six numbers wide, including on a short trail.
+// Original island IDs stay fixed. New islands use a separate block per world.
 export const stops = 6
-export const worldSize = chapters.length * stops
-export const length = worlds.length * worldSize
+export const baseFor = (id, chapter) =>
+  stops * (chapter < 7 ? id * 7 + chapter : 1000 + id * 100 + chapter)
+const locations = new Map()
+for (const w of worlds) {
+  w.names.forEach((_, chapter) => {
+    locations.set(baseFor(w.id, chapter), { id: w.id, chapter })
+  })
+}
+export function locationOf(stage) {
+  if (Number.isInteger(stage) && stage >= 0)
+    return locations.get(stage - (stage % stops))
+}
+const original = worlds.map((w) => {
+  if (w.id > 17) return w // Later releases have no seven-island saves.
+  // Keep old bridges for players already exploring a seven-island map.
+  const extra = [[], [1], [2], [2, 1], [3, 1]][
+    Math.max(0, w.islands.length - 7)
+  ]
+  return chart(w, [1, 2, 3, 1, ...extra], fullRoute)
+})
+export const worldFor = (id, player) =>
+  player?.originalMaps?.includes(id) ? original[id] : worlds[id]
+export const journeyLength = (player) =>
+  worlds.reduce((total, w) => total + worldFor(w.id, player).size, 0)
+export const length = journeyLength()
+
 const forks = [
   [0, 1],
   [0, 2],
@@ -384,18 +483,31 @@ const forks = [
   [3, 5],
   [4, 5],
 ]
-// Optional bridges let explorers change routes in later chapters.
-export function paths(base) {
-  const chapter = Math.floor((base % worldSize) / stops)
+export function paths(base, w = worlds[locationOf(base).id]) {
+  if (w.pins.length === 4)
+    return [
+      [0, 1],
+      [0, 2],
+      [1, 5],
+      [2, 5],
+    ]
+  if (w.pins.length === 5)
+    return [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [3, 5],
+      [2, 5],
+    ]
+  const { chapter } = locationOf(base)
   if (chapter === 0) return forks
   if (chapter % 3 === 1) return [...forks, [1, 4]]
   if (chapter % 3 === 2) return [...forks, [2, 3]]
   return [...forks, [1, 4], [2, 3]]
 }
-export const baseFor = (id, chapter) => id * worldSize + chapter * stops
-export function trip(stage) {
-  const world = worlds[Math.floor(stage / worldSize)],
-    chapter = Math.floor((stage % worldSize) / stops),
+export function trip(stage, player) {
+  const { id, chapter } = locationOf(stage)
+  const world = worldFor(id, player),
     stop = stage % stops
   const [a, b, c, d] = world.places
   const names = [a, b, c, 'Echo ' + a, 'Secret ' + c, d]
@@ -404,10 +516,20 @@ export function trip(stage) {
       ? names[stop]
       : [a, b, c, 'Echo Point', 'Secret Path', d][stop] +
         ' · ' +
-        ['', 'Rescue', 'Rapids', 'Nightfall', 'Parade', 'Ascent', 'Finale'][
-          chapter
-        ]
-  const key = stage % worldSize
+        [
+          '',
+          'Rescue',
+          'Rapids',
+          'Nightfall',
+          'Parade',
+          'Ascent',
+          'Royal',
+          'Harbor',
+          'Relay',
+          'Race',
+          'Crown',
+        ][chapter]
+  const key = chapter * stops + stop
   // Six prompts follow an adjacent circuit. Rotate the starting tooth and
   // alternate direction.
   const order = Array.from(
@@ -422,11 +544,21 @@ export function trip(stage) {
     title,
     order,
     finale: stop === 5,
-    name: world.name + ' · ' + world.islands[chapter] + ' · ' + title,
+    name: world.name + ' · ' + world.names[chapter] + ' · ' + title,
   }
 }
 export function upgrade(p) {
-  if (p.questVersion) return
+  if (p.questVersion >= 2) return
+  if (!p.questVersion) upgradeFirstRoutes(p)
+  // Never remove an island or a replay from an adventure in progress.
+  p.originalMaps = [
+    ...new Set(
+      p.history.map((h) => locationOf(h.stage)?.id).filter((id) => id != null),
+    ),
+  ]
+  p.questVersion = 2
+}
+function upgradeFirstRoutes(p) {
   let n = 0
   for (const h of p.history) {
     if (h.stage === undefined) h.stage = n < 36 ? n : null
@@ -440,76 +572,87 @@ export function upgrade(p) {
     if (n >= i * 4 + 4) p.owned.push('brush' + (i + 2))
   }
   p.coins = p.history.length * 6
-  p.questVersion = 1
   p.mapBase = n < 36 ? baseFor(Math.floor(n / 4), 0) : stops
 }
 export function completed(p) {
   return new Set(
     p.history
-      .filter(
-        (h) => Number.isInteger(h.stage) && h.stage >= 0 && h.stage < length,
-      )
-      .map((h) => h.stage),
+      .map((h) => h.stage)
+      .filter((n) => {
+        const loc = locationOf(n)
+        if (!loc) return false
+        const w = worldFor(loc.id, p)
+        return loc.chapter < w.islands.length && w.pins.includes(n % stops)
+      }),
   )
+}
+export function worldProgress(done, w) {
+  return w.islands.reduce(
+    (sum, _, c) =>
+      sum + w.pins.filter((i) => done.has(baseFor(w.id, c) + i)).length,
+    0,
+  )
+}
+// A completed world offers a shortcut to the next playable trail.
+export function nextWorld(done, current, player) {
+  for (let step = 1; step < worlds.length; step++) {
+    const w = worldFor((current + step) % worlds.length, player)
+    const chapter = w.islands.findIndex(
+      (_, c) => nextStage(done, baseFor(w.id, c), null, w) != null,
+    )
+    if (chapter >= 0) return { world: w, chapter }
+  }
 }
 export const progressOf = (p) => completed(p).size
-// The first split leads out to two different islands. Opening the first
-// chest also opens both routes. All old chapter entrances remain reachable.
-export const crossings = [
-  [0, 1, 1],
-  [0, 2, 2],
-  [1, 5, 3],
-  [1, 5, 4],
-  [2, 5, 4],
-  [2, 5, 5],
-  [3, 5, 6],
-  [4, 5, 6],
-  [5, 5, 6],
-]
-export function requiredStops(stage) {
+export function requiredStops(stage, w = worlds[locationOf(stage).id]) {
   const stop = stage % stops
   if (stop)
-    return paths(stage - stop)
+    return paths(stage - stop, w)
       .filter(([, to]) => to === stop)
       .map(([from]) => stage - stop + from)
-  const base = stage - (stage % worldSize)
-  const chapter = (stage - base) / stops
-  const links = crossings
+  const { chapter } = locationOf(stage)
+  const links = w.crossings
     .filter(([, , to]) => to === chapter)
-    .map(([from, at]) => base + from * stops + at)
-  if (chapter === 1 || chapter === 2) links.push(base + 5)
+    .map(([from, at]) => baseFor(w.id, from) + at)
+  if (chapter === 1 || chapter === 2) links.push(baseFor(w.id, 0) + 5)
   return links
 }
-export function accessible(done, stage) {
-  if (!Number.isInteger(stage) || stage < 0 || stage >= length) return false
+export function accessible(done, stage, w) {
+  const loc = locationOf(stage)
+  if (!loc) return false
+  w ??= worlds[loc.id]
+  if (
+    w.id !== loc.id ||
+    loc.chapter >= w.islands.length ||
+    !w.pins.includes(stage % stops)
+  )
+    return false
   return (
     done.has(stage) ||
-    stage % worldSize === 0 ||
-    requiredStops(stage).some((n) => done.has(n))
+    stage === baseFor(w.id, 0) ||
+    requiredStops(stage, w).some((n) => done.has(n))
   )
 }
-export const destinations = (chapter) =>
-  crossings.filter(([from]) => from === chapter).map(([, , to]) => to)
-export function nextRegions(done, id, chapter) {
-  const exits = destinations(chapter)
-  const all = chapters.map((_, i) => i)
-  const available = all.filter(
-    (i) =>
-      accessible(done, baseFor(id, i)) &&
-      nextStage(done, baseFor(id, i)) != null,
-  )
+export function nextRegions(done, w, chapter) {
+  const exits = w.crossings
+    .filter(([from]) => from === chapter)
+    .map(([, , to]) => to)
+  const available = w.islands
+    .map((_, i) => i)
+    .filter((i) => {
+      const base = baseFor(w.id, i)
+      return accessible(done, base, w) && nextStage(done, base, null, w) != null
+    })
   const onward = exits.filter((i) => available.includes(i))
   return onward.length ? onward : available.filter((i) => i !== chapter)
 }
-export function nextStage(done, base, from) {
-  const local = from - base
-  const options = paths(base)
-    .filter(([i]) => i === local)
-    .map(([, j]) => base + j)
-  return [
-    ...options,
-    ...Array.from({ length: stops }, (_, i) => base + i),
-  ].find((n) => !done.has(n) && accessible(done, n))
+export function nextStage(done, base, from, w = worlds[locationOf(base).id]) {
+  const options = paths(base, w)
+    .filter(([i]) => base + i === from)
+    .map(([, j]) => j)
+  return [...options, ...w.pins]
+    .map((i) => base + i)
+    .find((n) => !done.has(n) && accessible(done, n, w))
 }
 export const owns = (p, it) =>
   !!it && (!it.price || p.owned?.includes(it.type + it.id))

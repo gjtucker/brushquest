@@ -1,14 +1,3 @@
-// Island origins in one continuous map. Pins, bridges and the traveller all
-// use these map coordinates, independently of screen size or zoom.
-export const islands = [
-  [0, 0],
-  [-978, -260],
-  [973, -211],
-  [-1075, -990],
-  [-20, -812],
-  [1045, -950],
-  [18, -1580],
-]
 export const layouts = [
   [
     [463, 417],
@@ -43,13 +32,40 @@ export const layouts = [
     [475, 121],
   ],
 ]
-export function points(c) {
-  const [x, y] = islands[c]
-  return layouts[c % layouts.length].map(([u, v]) => [x + u, y + v])
+// Each island has its own local pin coordinates. Build the world once so
+// the camera, hit testing and the bridge drawing share the same geometry.
+export function geography(world) {
+  const islands = []
+  for (const [row, width] of world.rows.entries()) {
+    const offset = row
+      ? Math.round(104 * Math.sin(world.id * 1.7 + row * 2))
+      : 0
+    for (let i = 0; i < width; i++) {
+      const lane = i - (width - 1) / 2
+      const x = offset + lane * (width === 2 ? 1190 : 1070)
+      const y =
+        -row * 768 +
+        (row ? Math.round(64 * Math.sin(row + i * 2 + world.id)) : 0)
+      islands.push([x, y])
+    }
+  }
+  const xs = islands.map(([x]) => x),
+    ys = islands.map(([, y]) => y)
+  const left = Math.min(...xs),
+    top = Math.min(...ys)
+  const right = Math.max(...xs) + 1000,
+    bottom = Math.max(...ys) + 622
+  const bounds = { left, right, top, bottom }
+  const middle = (c) => [islands[c][0] + 500, islands[c][1] + 284]
+  const points = (c) => {
+    const [x, y] = islands[c]
+    return layouts[c % layouts.length].map(([u, v]) => [x + u, y + v])
+  }
+  return { islands, bounds, middle, points }
 }
-export const middle = (c) => [islands[c][0] + 500, islands[c][1] + 284]
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
-export function viewport(port, initial, onMove) {
+export function viewport(port, initial, { islands, bounds, middle }, onMove) {
+  const { left, right, top, bottom } = bounds
   const scene = port.querySelector('.terrain'),
     frame = port.parentElement
   const reduced = matchMedia('(prefers-reduced-motion:reduce)')
@@ -57,6 +73,7 @@ export function viewport(port, initial, onMove) {
     h,
     standard,
     small,
+    overviewY,
     large,
     scale,
     x,
@@ -68,8 +85,8 @@ export function viewport(port, initial, onMove) {
   const middleScreen = () => [w / 2, h * 0.485]
   function project(animate = false) {
     const [cx, cy] = middleScreen()
-    x = clamp(x, -1080, 2045)
-    y = clamp(y, -1510, 530)
+    x = clamp(x, left, right)
+    y = clamp(y, top, bottom)
     scene.style.transition =
       animate && !reduced.matches
         ? 'transform 520ms cubic-bezier(.2,.8,.25,1)'
@@ -89,10 +106,11 @@ export function viewport(port, initial, onMove) {
       const hidden = scale >= 0.39 && (top < 104 || top > h - 120)
       if (label.hidden !== hidden) label.hidden = hidden
     })
-    port.style.setProperty('--chart-text', clamp(14 / scale, 55, 92) + 'px')
+    port.style.setProperty('--chart-text', clamp(13 / scale, 55, 124) + 'px')
     onMove(x, y, scale, small, large)
   }
   function resize() {
+    const overviewActive = scale === small && scale != null
     const ratio = scale / standard || 1
     w = frame.clientWidth
     h = frame.clientHeight
@@ -100,8 +118,17 @@ export function viewport(port, initial, onMove) {
       0.435,
       Math.min(w / (w < 750 ? 750 : 1110), h / 755, 1.46),
     )
-    small = Math.min(w / 3270, Math.max(165, h - 266) / 2210, 0.31)
+    // Keep both shores between the header controls and the play button.
+    const inset = w <= 600 ? 0.16 * h + 64 : 108
+    const footer = w <= 790 && h > 580 ? 158 : 132
+    overviewY = (inset + h - footer) / 2
+    small = Math.min(
+      (w - 32) / (right - left),
+      Math.max(165, h - inset - footer) / (bottom - top),
+      0.37,
+    )
     large = Math.max(standard * 1.6, 1.13)
+    if (overviewActive) return overview(false)
     scale = clamp(standard * ratio, small, large)
     project()
   }
@@ -110,8 +137,9 @@ export function viewport(port, initial, onMove) {
     scale = k
     project(animate)
   }
-  function overview() {
-    go([492, -545], small)
+  function overview(animate = true) {
+    const offset = (middleScreen()[1] - overviewY) / small
+    go([(left + right) / 2, (top + bottom) / 2 + offset], small, animate)
   }
   function zoom(k, px = w / 2, py = h * 0.485) {
     const z = clamp(scale * k, small, large)

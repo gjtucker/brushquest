@@ -1,4 +1,4 @@
-import { completed, worldSize, stops } from './journey.js'
+import { completed, locationOf, stops } from './journey.js'
 export function dayKey(date) {
   const d = new Date(date)
   return [
@@ -58,7 +58,7 @@ export function achievements(p) {
   const days = daysFor(p)
   const done = [...completed(p)]
   const chain = streak(p)
-  const explored = new Set(done.map((n) => Math.floor(n / worldSize))).size
+  const explored = new Set(done.map((n) => locationOf(n).id)).size
   const full = p.history.filter((h) => h.stars === 6).length
   const chests = done.filter((n) => n % stops === stops - 1).length
   const twins = [...days.values()].filter((x) => x >= 2).length

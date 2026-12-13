@@ -1,7 +1,17 @@
+import { worldFor } from './journey.js'
+
 // An optional, one-time scavenger hunt in each world. It never records a
 // brushing session, clears a stop or changes the streak.
 export function quest(player, id) {
-  const islands = [0, 1 + (id % 2), 3 + (id % 3)]
+  const size = worldFor(id, player).islands.length
+  const islands =
+    size === 3
+      ? [0, 1, 2]
+      : [
+          0,
+          1 + (id % 2),
+          3 + (id % (player.originalMaps?.includes(id) ? 3 : size - 3)),
+        ]
   const state = player.hunts?.[id] || 0
   const count = islands.filter((_, i) => state & (1 << i)).length
   return {

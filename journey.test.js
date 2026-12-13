@@ -20,7 +20,11 @@ import {
   nextRegions,
   requiredStops,
   length,
-  stops,
+  worldFor,
+  nextWorld,
+  journeyLength,
+  worldProgress,
+  locationOf,
   chapters,
 } from './journey.js'
 import { award, duration, adjust, daysFor, streak } from './habits.js'
@@ -47,7 +51,10 @@ test('each chest color has a closed and an open sprite', () => {
   const open = ['sky4', 'open1', 'open2']
   assert.equal(chestColors.length, open.length)
   for (const [i, name] of open.entries()) {
-    for (const [revealed, sprite] of [[false, 'chest' + i], [true, name]]) {
+    for (const [revealed, sprite] of [
+      [false, 'chest' + i],
+      [true, name],
+    ]) {
       const file = './art/' + sprite + '.webp'
       assert(chestArt(i, revealed).includes(file))
       assert(existsSync('public/' + file), file)
@@ -79,9 +86,9 @@ test('a year of distinct reachable trips, with all six prompts, complete art and
       assert(existsSync('public/' + a), a)
     for (let i = 0; i < 18; i++)
       assert(existsSync('public/guide/' + (w.brush * 18 + i) + '.webp'))
-    for (let ch = 0; ch < chapters.length; ch++) {
+    for (let ch = 0; ch < w.islands.length; ch++) {
       const base = baseFor(w.id, ch)
-      for (let j = 0; j < stops; j++) {
+      for (let j = 0; j < w.pins.length; j++) {
         const n = nextStage(done, base)
         assert(accessible(done, n))
         const t = trip(n)
@@ -95,20 +102,25 @@ test('a year of distinct reachable trips, with all six prompts, complete art and
   assert.equal(done.size, length)
   assert.equal(names.size, length)
 })
-test('either route opens the chest and next chapter, optional stops remain available', () => {
-  for (const side of [1, 2]) {
-    const done = new Set([0])
-    assert(accessible(done, 1) && accessible(done, 2))
-    assert(!accessible(done, 5))
-    done.add(side)
-    assert.equal(nextStage(done, 0, side), side + 2)
-    done.add(side + 2)
-    assert.equal(nextStage(done, 0, side + 2), 5)
-    assert(accessible(done, side * stops))
-    assert(!accessible(done, (3 - side) * stops))
-    done.add(5)
-    assert(accessible(done, 6))
-    assert.equal(nextStage(done, 0, 5), 3 - side)
+test('short and long trails keep both choices, shortcuts, and replays', () => {
+  for (const w of worlds) {
+    const base = baseFor(w.id, 0)
+    for (const side of [1, 2]) {
+      const done = new Set([base])
+      assert(accessible(done, base + 1) && accessible(done, base + 2))
+      assert(!accessible(done, base + 5))
+      done.add(base + side)
+      assert(accessible(done, baseFor(w.id, side)))
+      assert(!accessible(done, baseFor(w.id, 3 - side)))
+      if (w.pins.includes(side + 2)) {
+        assert.equal(nextStage(done, base, base + side), base + side + 2)
+        done.add(base + side + 2)
+      }
+      assert(accessible(done, base + 5))
+      done.add(base + 5)
+      assert(accessible(done, baseFor(w.id, 3 - side)))
+      assert.equal(nextStage(done, base, base + 5), base + 3 - side)
+    }
   }
 })
 test('old gear and progress migrate once, with replays and free games kept separate', () => {
@@ -176,42 +188,77 @@ test('local vacation dates repair streaks across year boundaries and clear indep
   assert(award(p).length)
   assert.deepEqual(award(p), [])
 })
-test('both sides of the world can lead to the finale in any world', () => {
+test('maps grow from three to eleven islands with reachable bridges and hunts', () => {
+  const p = fresh()
+  const done = new Set()
   for (const w of worlds) {
-    const base = baseFor(w.id, 0)
-    for (const [first, upper] of [
-      [1, 3],
-      [1, 4],
-      [2, 4],
-      [2, 5],
-    ]) {
-      const done = new Set([base, base + first])
-      for (const c of [first, upper, 6]) {
-        for (const i of [0, 2, 4, 5]) {
-          const n = baseFor(w.id, c) + i
-          assert(accessible(done, n))
-          done.add(n)
-        }
-        assert(
-          nextRegions(done, w.id, c).every((dest) =>
-            accessible(done, baseFor(w.id, dest)),
-          ),
-        )
+    assert.equal(w.islands.length, 3 + Math.floor(w.id / 2))
+    assert.equal(
+      w.islands.length,
+      w.rows.reduce((a, b) => a + b),
+    )
+    assert.equal(w.size, w.islands.length * w.pins.length)
+    const hunt = quest(p, w.id).islands
+    assert.equal(new Set(hunt).size, 3)
+    assert(hunt.every((c) => w.islands[c]))
+    for (const c of w.islands.keys()) {
+      const base = baseFor(w.id, c)
+      for (const i of w.pins) {
+        const n = base + i
+        assert.deepEqual(locationOf(n), { id: w.id, chapter: c })
+        const sources = requiredStops(n)
+        if (c || i) assert(sources.length)
+        assert(sources.every((m) => done.has(m) && locationOf(m).id === w.id))
+        assert(!done.has(n))
+        done.add(n)
+      }
+      for (const dest of nextRegions(done, w, c)) {
+        assert(accessible(done, baseFor(w.id, dest)))
       }
     }
-    for (let i = 0; i < 42; i++) {
-      const sources = requiredStops(base + i)
-      if (i) assert(sources.length)
-      assert(sources.every((n) => n >= base && n < base + i))
+    assert.equal(worldProgress(done, w), w.size)
+    assert.equal(nextWorld(done, w.id, p)?.world.id, worlds[w.id + 1]?.id)
+  }
+  assert.equal(done.size, 736)
+  assert(!accessible(done, 3))
+  assert(!accessible(done, baseFor(0, 3)))
+  done.delete(2)
+  assert.equal(nextWorld(done, 17, p).world.id, 0)
+})
+test('previous saves keep every old stop and gain the new islands', () => {
+  const p = {
+    questVersion: 1,
+    coins: 85,
+    mapBase: 36,
+    lastStop: 41,
+    history: Array.from({ length: 756 }, (_, stage) => ({ stage })),
+  }
+  upgrade(p)
+  upgrade(p)
+  const done = completed(p)
+  assert.equal(done.size, 756)
+  assert.equal(p.coins, 85)
+  assert.equal(p.mapBase, 36)
+  assert.equal(p.lastStop, 41)
+  assert.equal(journeyLength(p), 756 + 20 * 6)
+  for (const w of worlds) {
+    const original = worldFor(w.id, p)
+    assert.equal(worldProgress(done, original), 42)
+    assert.equal(original.islands.length, Math.max(7, w.islands.length))
+    for (const c of original.islands.keys()) {
+      const base = baseFor(w.id, c)
+      for (const i of original.pins) {
+        assert(accessible(done, base + i, original))
+        assert(!trip(base + i, p).name.includes('undefined'))
+        done.add(base + i)
+      }
     }
   }
-})
-test('past chapter-by-chapter saves keep all earned entrances', () => {
-  const done = new Set()
-  for (let c = 0; c < chapters.length; c++) {
-    assert(accessible(done, baseFor(0, c)))
-    done.add(baseFor(0, c) + 5)
-  }
+  assert.equal(done.size, journeyLength(p))
+  const partial = { questVersion: 1, history: [{ stage: 0 }, { stage: null }] }
+  upgrade(partial)
+  assert.equal(worldFor(0, partial).size, 42)
+  assert.equal(worldFor(1, partial).size, 12)
 })
 test('a companion hunt is independent for each player and world and pays once', () => {
   const p = fresh(),
@@ -231,7 +278,7 @@ test('a companion hunt is independent for each player and world and pays once', 
 test('island names stay unique across maps and sessions', () => {
   const names = new Set()
   for (const w of worlds) {
-    assert.equal(w.islands.length, chapters.length)
+    assert(w.islands.length <= chapters.length)
     for (const [c, name] of w.islands.entries()) {
       assert(name && !names.has(name))
       names.add(name)

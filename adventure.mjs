@@ -58,7 +58,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
   assert.equal((await player()).coins, 0)
   await p.setViewportSize({ width: 1366, height: 768 })
   await p.click('nav a[href="#brush"]')
-  for (const [i, stop] of [0, 2, 4, 5].entries()) {
+  for (const [i, stop] of [0, 2, 5].entries()) {
     await p.click('.here .stop' + stop)
     await p.click('dialog .secondary')
     assert.equal(await p.textContent('#time'), '2:30')
@@ -70,7 +70,10 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
     await p.clock.runFor(600)
     assert.equal(zones.size, 6)
     assert.match(await p.textContent('.finish'), /60 of 60/)
-    await p.locator('.chest').nth(i % 3).click()
+    await p
+      .locator('.chest')
+      .nth(i % 3)
+      .click()
     assert.equal(await p.locator('.chest.open').count(), 1)
     assert.equal(await p.locator('.chest.missed:not(.open)').count(), 2)
     assert.equal((await player()).history[i].stage, stop)
@@ -136,10 +139,10 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
       await p.click('.close')
       await p.waitForFunction(() => !window.testFeed.active)
     }
-    if (i === 3) {
+    if (i === 2) {
       await p.screenshot({ path: '/tmp/complete.jpg' })
       assert(await p.isVisible('#other-path'))
-      assert((await player()).history[3].coins >= 14)
+      assert((await player()).history[2].coins >= 12)
     }
     if (i === 1) {
       await p.click('[data-sail="2"]')
@@ -151,7 +154,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
     await p.reload()
     assert.equal(
       await p.locator('.current').getAttribute('data-stop'),
-      String([1, 4, 5, 0][i]),
+      String([1, 5, 0][i]),
     )
   }
   assert.match(await p.textContent('.region'), /Island 2/)
@@ -187,6 +190,34 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
   await p.click('#more')
   assert.equal(await p.locator('.badge:visible').count(), 17)
   await p.screenshot({ path: '/tmp/awards.jpg', fullPage: true })
+  // Finish a world on a side trail after the chest has already been opened.
+  await p.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('brushquest-v1'))
+    const child = data.children[0]
+    child.routes[0] = 2
+    child.mapBase = 12
+    child.history = [0, 1, 2, 5, 6, 7, 8, 11, 12, 13, 17].map((stage) => ({
+      stage,
+      date: Date.now(),
+      seconds: 25,
+      stars: 6,
+    }))
+    localStorage.setItem('brushquest-v1', JSON.stringify(data))
+  })
+  await p.reload()
+  await p.click('nav a[href="#brush"]')
+  assert.equal(await p.getAttribute('.current', 'data-stage'), '14')
+  await p.click('#start')
+  await p.click('dialog .secondary')
+  for (let i = 0; i < 6; i++) await p.clock.runFor(25000)
+  await p.clock.runFor(600)
+  await p.locator('.chest').first().click()
+  assert.match(await p.textContent('.achievement'), /Sky Islands complete/)
+  assert.match(await p.textContent('#other-path'), /Stay in Sky Islands/)
+  await p.click('.finish .cta')
+  await p.reload()
+  assert.match(await p.textContent('.atlas-link'), /Candy Clouds/)
+  assert.equal(await p.getAttribute('.current', 'data-stage'), '42')
   assert.deepEqual(errors, [])
   console.log(
     'Parent edits, long sessions, alternate path, photos, shop, badges and persistence passed',

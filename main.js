@@ -47,13 +47,15 @@ import {
   gear,
   gearArt,
   trip,
-  length,
+  journeyLength,
+  worldProgress,
+  nextWorld,
   progressOf,
   treasure,
   completed,
   chapters,
   baseFor,
-  worldSize,
+  locationOf,
   nextStage,
   nextRegions,
   accessible,
@@ -234,7 +236,7 @@ const wallet = () =>
   `<span class="wallet">${art('drop', 10)} ${child().coins} coins</span>`
 function shop() {
   const p = child()
-  const homeId = Math.floor(p.mapBase / worldSize)
+  const homeId = locationOf(p.mapBase)?.id ?? 0
   main.innerHTML = `<section class="page shop"><h1>Treasure shop</h1>
  ${wallet()}<p>Earn coins by brushing. Pick a world to see its gear.</p>
  <select aria-label="Shop world">${worlds.map((w) => `<option value="${w.id}" ${w.id === homeId ? 'selected' : ''}>${w.name}</option>`).join('')}</select>
@@ -422,6 +424,7 @@ function progress() {
   const p = child(),
     days = daysFor(p),
     badges = achievements(p),
+    length = journeyLength(p),
     n = progressOf(p)
   const day = (offset) => {
     const d = new Date()
@@ -498,17 +501,14 @@ function demo() {
   }
   refresh()
   $('.model').skin = gear(child(), 'brush')
-  const stop = guide(
-    $('.model'),
-    () => ({
-      zone,
-      surface,
-      time: performance.now() / 1000,
-      score: 0.5,
-      inspecting,
-      turn: Number(spin.value),
-    }),
-  )
+  const stop = guide($('.model'), () => ({
+    zone,
+    surface,
+    time: performance.now() / 1000,
+    score: 0.5,
+    inspecting,
+    turn: Number(spin.value),
+  }))
   modal.addEventListener('close', stop, { once: true })
 }
 let mission, disposeMap
@@ -568,7 +568,7 @@ function home() {
   })
 }
 function chooseMode(stage) {
-  mission = stage === null ? null : trip(stage)
+  mission = stage === null ? null : trip(stage, child())
   const id = mission?.world.id ?? freeWorld
   const replay = mission && completed(child()).has(mission.stage)
   const fresh = mission && !mission.chapter && !mission.stop && !replay
@@ -1208,11 +1208,15 @@ function finish() {
     stage: m?.stage ?? null,
   })
   const chapterBase = m ? baseFor(world, m.chapter) : null
-  const sideRoute = finale && nextStage(completed(p), chapterBase) != null
-  const onward = advanced ? nextRegions(completed(p), world, m.chapter) : []
+  const after = completed(p)
+  const cleared = advanced && worldProgress(after, m.world) === m.world.size
+  const next = cleared && nextWorld(after, world, p)
+  const sideRoute =
+    finale && nextStage(after, chapterBase, null, m.world) != null
+  const onward = advanced ? nextRegions(after, m.world, m.chapter) : []
   const exits = finale ? onward : []
   const newBridge = !finale
-    ? onward.find((c) => !accessible(before, baseFor(world, c)))
+    ? onward.find((c) => !accessible(before, baseFor(world, c), m.world))
     : null
   const newChapter = exits.length > 0
   if (advanced) {
@@ -1227,17 +1231,19 @@ function finish() {
   cleanup()
   chime(523, 659, 784, 1046)
   const message =
-    progressOf(p) === length
+    after.size === journeyLength(p)
       ? 'All worlds complete!'
-      : newChapter
-        ? exits.length > 1
-          ? 'Choose your next island'
-          : 'Travel to ' + worlds[world].islands[exits[0]]
-        : badges.length
-          ? 'Badge earned · ' +
-            badges[0].name +
-            (badges.length > 1 ? ' +' + (badges.length - 1) : '')
-          : streak(p) + ' day streak!'
+      : cleared
+        ? m.world.name + ' complete!'
+        : newChapter
+          ? exits.length > 1
+            ? 'Choose your next island'
+            : 'Travel to ' + m.world.islands[exits[0]]
+          : badges.length
+            ? 'Badge earned · ' +
+              badges[0].name +
+              (badges.length > 1 ? ' +' + (badges.length - 1) : '')
+            : streak(p) + ' day streak!'
   document.body.classList.add('show-finish')
   window.scrollTo(0, 0)
   main.innerHTML = `<section class="page finish">
@@ -1252,15 +1258,15 @@ function finish() {
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
    <a class="achievement" href="#progress">${message}</a>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
    <button id="victory" class="secondary">${icon(Camera, 20)} Take a victory photo</button>
-   <button class="cta">${newChapter ? worlds[world].islands[exits[0]] : 'Back to map'} ${icon(ChevronRight)}</button>
-   <div class="finish-links">${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + worlds[world].islands[newBridge] + ' →</button>' : ''}${exits
+   <button class="cta">${next ? 'Next · ' + next.world.name : newChapter ? m.world.islands[exits[0]] : 'Back to map'} ${icon(ChevronRight)}</button>
+   <div class="finish-links">${next ? '<button class="link" id="other-path">Stay in ' + m.world.name + '</button>' : ''}${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + m.world.islands[newBridge] + ' →</button>' : ''}${exits
      .slice(1, 3)
      .map(
        (i) =>
          '<button class="link" data-sail="' +
          i +
          '">' +
-         worlds[world].islands[i] +
+         m.world.islands[i] +
          '</button>',
      )
      .join(
@@ -1311,6 +1317,11 @@ function finish() {
   $('#victory').onclick = () =>
     photoBooth({ player: p, gift, modal, popup, friendPath, chime })
   $('.finish .cta').onclick = () => {
+    if (next) {
+      p.routes[next.world.id] = next.chapter
+      p.mapBase = baseFor(next.world.id, next.chapter)
+      save()
+    }
     if (advanced) document.body.classList.add('advanced')
     if (location.hash === '#brush' || !location.hash) route()
     else location.hash = '#brush'

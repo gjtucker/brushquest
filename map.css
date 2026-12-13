@@ -307,9 +307,19 @@ dialog.atlas-window {
   background-position: center;
   border-radius: 19px;
   font: 600 20px var(--head);
-  align-items: end;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  min-height: 99px;
   padding: 10px 4px;
   box-shadow: 0 5px 10px #00154055;
+}
+.atlas b {
+  order: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: #acf9ee;
 }
 .atlas small {
   position: absolute;

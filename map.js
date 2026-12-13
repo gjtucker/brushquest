@@ -19,7 +19,9 @@ import {
 } from 'lucide'
 import {
   worlds,
-  worldSize,
+  worldFor,
+  worldProgress,
+  locationOf,
   stops,
   completed,
   accessible,
@@ -28,11 +30,10 @@ import {
   gear,
   nextStage,
   baseFor,
-  crossings,
   requiredStops,
   nextRegions,
 } from './journey.js'
-import { islands, middle, points, viewport } from './voyage.js'
+import { geography, viewport } from './voyage.js'
 import { quest, claim, discover, bounty } from './relics.js'
 const $ = (s) => document.querySelector(s)
 const xy = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px'
@@ -75,7 +76,8 @@ const quote = [
   'The sheriff lost three badges on the trail.',
   'My lightning bolts escaped in the storm!',
 ]
-function roads(done, id) {
+function roads(done, w, { islands, points, bounds }) {
+  const { id, crossings } = w
   let bridges = '',
     lanes = ''
   const road = (a, b, lit, bridge, bend) => {
@@ -99,18 +101,21 @@ function roads(done, id) {
   for (const [c, stop, d] of crossings) {
     const a = points(c)[stop],
       b = points(d)[0]
-    const live = accessible(done, baseFor(id, d))
+    const live = accessible(done, baseFor(id, d), w)
     bridges += road(a, b, live, true, Math.sign(b[0] - a[0]) * 52)
   }
   islands.forEach((_, c) => {
     const base = baseFor(id, c)
     const places = points(c)
-    for (const [from, to] of paths(base)) {
+    for (const [from, to] of paths(base, w)) {
       const lit = done.has(base + from)
       lanes += road(places[from], places[to], lit, false, to % 2 ? -37 : 37)
     }
   })
-  return `<svg class="roads" viewBox="-1200 -1720 3400 2520" aria-hidden="true">${bridges + lanes}</svg>`
+  const { left, top, right, bottom } = bounds
+  const width = right - left,
+    height = bottom - top
+  return `<svg class="roads" style="${xy([left, top])};width:${width}px;height:${height}px" viewBox="${left} ${top} ${width} ${height}" aria-hidden="true">${bridges + lanes}</svg>`
 }
 export function mapScreen({
   player,
@@ -132,14 +137,17 @@ export function mapScreen({
         ? './art/baby' + (player.costume - 6) + '.webp'
         : './friend' + player.costume + '.webp'
       : './finn.webp'
-  let current, titles, chapter, view, focus, visitor
-  const count = (base, n) =>
-    Array.from({ length: n }, (_, i) => done.has(base + i)).filter(Boolean)
-      .length
+  const maps = worlds.map((w) => worldFor(w.id, player))
+  let current, titles, chapter, view, focus, visitor, w, islands, middle, points
+  const count = (world, c) =>
+    world.pins.filter((i) => done.has(baseFor(world.id, c) + i)).length
+  const total = (world) => worldProgress(done, world)
+  const camp = (i) =>
+    !i ? 0 : i === titles.length - 1 && i > 2 ? 6 : 1 + ((i - 1) % 5)
   function atlas() {
     popup(
       'Choose a world',
-      `<div class="atlas">${worlds.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.thumbnail})"><small>${count(w.id * worldSize, worldSize)}/${worldSize}</small><span>${w.name}</span></button>`).join('')}</div>`,
+      `<div class="atlas">${maps.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 24%,#03154ef2 96%),url(${w.thumbnail})"><small>${total(w)}/${w.size}</small><b>${w.islands.length} islands</b><span>${w.name}</span></button>`).join('')}</div>`,
     )
     modal.className = 'atlas-window'
     document
@@ -149,10 +157,10 @@ export function mapScreen({
   function regions() {
     popup(
       worlds[current].name,
-      `<p>Visit any island. Follow the trails to open new brushing quests.</p><div class="chapters">${titles
+      `<p>${titles.length} islands · ${total(w)} of ${w.size} quests complete</p><div class="chapters">${titles
         .map((name, i) => {
           const n = baseFor(current, i)
-          return `<button class="secondary" aria-pressed="${i === focus}" data-chapter="${i}">${i + 1}. ${name}<span>${accessible(done, n) ? count(n, stops) + '/6' : icon(Lock, 16)}</span></button>`
+          return `<button class="secondary" aria-pressed="${i === focus}" data-chapter="${i}">${i + 1}. ${name}<span>${accessible(done, n, w) ? count(w, i) + '/' + w.pins.length : icon(Lock, 16)}</span></button>`
         })
         .join(
           '',
@@ -168,6 +176,8 @@ export function mapScreen({
   }
   function meeting(i) {
     if (i === 0) return hunt()
+    const island = i
+    i = camp(i)
     const labels = [
       '',
       'My gear',
@@ -185,7 +195,7 @@ export function mapScreen({
       if (i === 3) return demo()
       if (i === 5) return atlas()
       modal.close()
-      if (i === 6) landing(6, 5)
+      if (i === 6) landing(island, 5)
       else location.hash = ['', '#rewards', '#shop', '', '#progress'][i]
     }
   }
@@ -248,7 +258,7 @@ export function mapScreen({
   function visit(c) {
     modal.close()
     view.go(middle(c))
-    if (accessible(done, baseFor(current, c))) choose(c)
+    if (accessible(done, baseFor(current, c), w)) choose(c)
     else {
       focus = c
       updateLabel(c)
@@ -262,12 +272,16 @@ export function mapScreen({
     $('.region').innerHTML =
       'Island ' +
       (c + 1) +
+      '/' +
+      titles.length +
       ' · ' +
       titles[c] +
       ' · ' +
-      count(n, stops) +
-      '/6 ' +
-      (!accessible(done, n) ? icon(Lock, 14) : '') +
+      count(w, c) +
+      '/' +
+      w.pins.length +
+      ' ' +
+      (!accessible(done, n, w) ? icon(Lock, 14) : '') +
       icon(ChevronDown, 16)
     document
       .querySelectorAll('.town')
@@ -281,7 +295,7 @@ export function mapScreen({
     player.routes ??= {}
     player.routes[current] = c
     save()
-    const n = nextStage(done, base, player.lastStop)
+    const n = nextStage(done, base, player.lastStop, w)
     visitor = n ?? base + 5
     const sel = $('.current')
     if (sel) {
@@ -300,52 +314,52 @@ export function mapScreen({
       icon(n != null ? Play : MapIcon, 24) +
       (n != null
         ? 'Start brushing'
-        : nextRegions(done, current, c).length
+        : nextRegions(done, w, c).length
           ? 'Choose island'
           : 'Explore worlds')
     $('#start').onclick = () =>
-      n != null
-        ? play(n)
-        : nextRegions(done, current, c).length
-          ? regions()
-          : atlas()
+      n != null ? play(n) : nextRegions(done, w, c).length ? regions() : atlas()
   }
   function landing(c, i) {
     const base = baseFor(current, c),
       n = base + i
-    if (accessible(done, n)) {
+    if (accessible(done, n, w)) {
       if (c !== chapter || focus !== c) choose(c)
       const [x, y] = points(c)[i]
       move([x - 77, y - 8])
       play(n)
       return
     }
-    const here = accessible(done, base)
-    const goals = requiredStops(here ? n : base)
+    const here = accessible(done, base, w)
+    const goals = requiredStops(here ? n : base, w)
     const text = goals
-      .map((m) => trip(m).title + ' in ' + titles[trip(m).chapter])
+      .map(
+        (m) => trip(m, player).title + ' in ' + titles[trip(m, player).chapter],
+      )
       .join(' or ')
     popup(
-      here ? trip(n).title : titles[c],
-      `<div class="prize">${i === 5 ? art('sky', 4) : art('baby', current)}</div>
+      here ? trip(n, player).title : titles[c],
+      `<div class="prize">${i === 5 ? chestArt(current) : art('baby', current)}</div>
       <p>Finish ${text} to open ${here ? 'this stop' : 'this island’s quests'}.</p>
       <button class="cta">Show the way</button>`,
     )
     $('dialog .cta').onclick = () => {
-      let t = goals.find((m) => accessible(done, m)) ?? goals[0]
-      while (!accessible(done, t)) t = requiredStops(t)[0]
-      visit(trip(t).chapter)
+      let t = goals.find((m) => accessible(done, m, w)) ?? goals[0]
+      while (!accessible(done, t, w)) t = requiredStops(t, w)[0]
+      visit(locationOf(t).chapter)
       $('[data-stage="' + t + '"]').focus({ preventScroll: true })
     }
   }
   function pins(w, c) {
     const base = baseFor(w.id, c)
-    return points(c)
-      .map(([x, y], i) => {
+    const coords = points(c)
+    return w.pins
+      .map((i) => {
+        const [x, y] = coords[i]
         const n = base + i,
           cleared = done.has(n),
-          open = accessible(done, n),
-          title = trip(n).title
+          open = accessible(done, n, w),
+          title = trip(n, player).title
         const scene =
           i === 5
             ? chestArt(w.id, cleared)
@@ -371,15 +385,22 @@ export function mapScreen({
     modal.close()
     view?.close()
     current = (id + worlds.length) % worlds.length
-    const w = worlds[current],
-      q = quest(player, current)
+    w = maps[current]
+    const geo = geography(w)
+    ;({ islands, middle, points } = geo)
+    const q = quest(player, current)
     titles = w.islands
     let c =
       player.routes?.[current] ??
-      (Math.floor(player.mapBase / worldSize) === current
-        ? Math.floor((player.mapBase % worldSize) / stops)
+      (locationOf(player.mapBase)?.id === current
+        ? locationOf(player.mapBase).chapter
         : 0)
-    if (!accessible(done, baseFor(current, c))) c = 0
+    if (
+      !Number.isInteger(c) ||
+      !titles[c] ||
+      !accessible(done, baseFor(current, c), w)
+    )
+      c = 0
     document.body.style.setProperty(
       '--world',
       'url(' + new URL(w.background, document.baseURI).href + ')',
@@ -396,18 +417,18 @@ export function mapScreen({
     const towns = islands
       .map(([x, y], i) => {
         const n = baseFor(current, i),
-          open = accessible(done, n)
+          open = accessible(done, n, w)
         return `<div class="town" data-land="${i}">
-       <button class="island-title ${open ? 'open' : ''}" style="${xy([x + 497, y + 518])}" data-visit="${i}">${open ? icon(Compass, 25) : icon(Lock, 20)} ${titles[i]} <small>${count(n, stops)}/6</small></button>
+       <button class="island-title ${open ? 'open' : ''}" style="${xy([x + 497, y + 518])}" data-visit="${i}">${open ? icon(Compass, 25) : icon(Lock, 20)} ${titles[i]} <small>${count(w, i)}/${w.pins.length}</small></button>
        ${pins(w, i)}
-       <button class="camp-trigger" aria-label="${buildings[i]} · ${companions[current]}" style="${xy([x + 482, y + 309])}">${art('camp', camps[i])}${art('baby', current)}<b>${i ? '?' : '!'}</b></button>
-       ${q.islands.includes(i) && !q.found(i) ? `<button class="relic" style="${xy([x + [690, 235, 764, 788, 195, 799, 620][i], y + [406, 404, 398, 221, 211, 225, 405][i]])}" aria-label="Find ${w.item} in ${titles[i]}">${art('drop', current)}</button>` : ''}
+       <button class="camp-trigger" aria-label="${buildings[camp(i)]} · ${companions[current]}" style="${xy([x + 482, y + 309])}">${art('camp', camps[camp(i)])}${art('baby', current)}<b>${i ? '?' : '!'}</b></button>
+       ${q.islands.includes(i) && !q.found(i) ? `<button class="relic" style="${xy([x + [690, 235, 764, 788, 195, 799, 620][i % 7], y + [406, 404, 398, 221, 211, 225, 405][i % 7]])}" aria-label="Find ${w.item} in ${titles[i]}">${art('drop', current)}</button>` : ''}
        </div>`
       })
       .join('')
     main.innerHTML = `<section class="realm">
       <div class="map-port" tabindex="0" aria-label="Explore ${w.name}. Drag or use arrow keys to pan. Use plus or minus to zoom.">
-        <div class="terrain">${landscape}${roads(done, current)}${towns}
+        <div class="terrain">${landscape}${roads(done, w, geo)}${towns}
           <div class="roamer"><span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + mask.anchor * 100 + '%;width:' + 21.5 / mask.span + '%" src="' + wearSrc(mask) + '" alt="">' : ''}</span></div>
         </div>
       </div>
@@ -433,7 +454,7 @@ export function mapScreen({
     </section>`
     const port = $('.map-port')
     focus = c
-    view = viewport(port, middle(c), (x, y, z, lo, hi) => {
+    view = viewport(port, middle(c), geo, (x, y, z, lo, hi) => {
       $('#zoomout').disabled = z <= lo + 0.001
       $('#zoomin').disabled = z >= hi - 0.001
       $('#overview-map').setAttribute('aria-pressed', String(z < 0.39))
@@ -493,7 +514,8 @@ export function mapScreen({
       document.body.classList.remove('advanced')
       if (
         player.lastStop != null &&
-        trip(player.lastStop).chapter === c &&
+        locationOf(player.lastStop)?.id === current &&
+        locationOf(player.lastStop).chapter === c &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
         const [x, y] = points(c)[player.lastStop % stops]
@@ -507,6 +529,6 @@ export function mapScreen({
       }
     }
   }
-  draw(Math.floor((player.mapBase || 0) / worldSize))
+  draw(locationOf(player.mapBase)?.id ?? 0)
   return () => view?.close()
 }

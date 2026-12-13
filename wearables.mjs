@@ -121,6 +121,7 @@ try {
   await p.click('dialog .secondary')
   for (let i = 0; i < 6; i++) await p.clock.runFor(20000)
   await p.clock.runFor(600)
+  await p.locator('.chest').first().click()
   await p.click('#victory')
   await p.waitForSelector('.booth .hat:visible')
   assert.equal(await p.textContent('.booth option:checked'), 'Scuba diver')
