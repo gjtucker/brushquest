@@ -868,3 +868,9 @@ body:has(.game):not(:has(.live-view)) header {
     max-width: 82px;
   }
 }
+/* Leave room above the chests for gear rising out of one. */
+@media (min-height: 640px) {
+  .chests {
+    margin-top: 5svh;
+  }
+}
