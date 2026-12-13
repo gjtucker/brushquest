@@ -42,6 +42,12 @@ export const reduced = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
 export const art = (type, id, alt = '') =>
   `<img src="./art/${type}${id}.webp" alt="${alt}" draggable="false">`
+export const chestColors = ['Purple', 'Teal', 'Ruby red']
+export function chestArt(id, open = false) {
+  const color = id % chestColors.length
+  if (!open) return art('chest', color)
+  return color === 0 ? art('sky', 4) : art('open', color)
+}
 export function sparks(count) {
   return (
     '<div class="dust" aria-hidden="true">' +

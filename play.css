@@ -523,12 +523,7 @@ body.show-finish.in-world:before {
     opacity 0.3s,
     filter 0.3s;
 }
-.chest svg {
-  position: absolute;
-  inset: 12% 6% 0;
-  filter: hue-rotate(calc(var(--i) * 95deg)) drop-shadow(0 6px 8px #06124a99);
-}
-.picking .chest svg {
+.picking .chest > img:first-child {
   animation: wiggle 2.4s calc(var(--i) * 0.5s) infinite;
 }
 .picking .chest:is(:hover, :focus-visible) {
@@ -553,13 +548,13 @@ body.show-finish.in-world:before {
   width: 100%;
   height: 86%;
   object-fit: contain;
-  display: none;
   filter: drop-shadow(0 6px 8px #06124a99);
 }
-.chest.open svg {
+.chest > img:nth-child(2),
+.chest.open > img:first-child {
   display: none;
 }
-.chest.open > img {
+.chest.open > img:nth-child(2) {
   display: block;
   animation: arrive 0.45s both;
 }
@@ -735,6 +730,21 @@ body.show-finish.in-world:before {
   width: 10px;
   height: 16px;
   border-radius: 2px;
+}
+dialog:has(.tutorial) {
+  gap: 12px;
+  padding: 42px 22px 20px;
+}
+.gameplay-demo {
+  width: min(840px, 96vw);
+}
+.gameplay-demo video {
+  height: auto;
+  max-height: 58svh;
+  aspect-ratio: 16 / 9;
+  background: #06124a;
+  border-radius: 16px;
+  transform: none;
 }
 .tutorial {
   display: grid;

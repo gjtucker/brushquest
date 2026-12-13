@@ -69,7 +69,10 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
     }
     await p.clock.runFor(600)
     assert.equal(zones.size, 6)
-    assert.match(await p.textContent('.finish'), /6 of 6/)
+    assert.match(await p.textContent('.finish'), /60 of 60/)
+    await p.locator('.chest').nth(i % 3).click()
+    assert.equal(await p.locator('.chest.open').count(), 1)
+    assert.equal(await p.locator('.chest.missed:not(.open)').count(), 2)
     assert.equal((await player()).history[i].stage, stop)
     if (i === 0) {
       await p.click('.equip')

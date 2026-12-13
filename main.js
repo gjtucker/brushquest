@@ -26,6 +26,8 @@ import { countdown } from './readiness.js'
 import { soundtrack } from './sound.js'
 import {
   art,
+  chestArt,
+  chestColors,
   companions,
   tones,
   buddy,
@@ -130,7 +132,6 @@ migrate(data)
 save()
 const child = () => data.children[data.active]
 const { picker, gate } = family(data, popup, save, route)
-const closedChest = `<svg viewBox="0 0 120 104" aria-hidden="true"><ellipse cx="60" cy="97" rx="48" ry="6" fill="#06124a" opacity=".45"/><path d="M12 50h96v40a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z" fill="#7a35c9"/><path d="M12 50C12 22 32 8 60 8s48 14 48 42z" fill="#9a4be8"/><path d="M22 46c2-18 16-28 38-28" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/><path d="M12 50h96M34 12v86M86 12v86" fill="none" stroke="#ffc93c" stroke-width="7"/><path d="M12 50C12 22 32 8 60 8s48 14 48 42v40a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z" fill="none" stroke="#ffc93c" stroke-width="6" stroke-linejoin="round"/><rect x="48" y="40" width="24" height="26" rx="6" fill="#ffc93c" stroke="#a86200" stroke-width="3"/><path d="M60 49a4 4 0 0 1 2 7.500v5h-4v-5a4 4 0 0 1 2-7.500z" fill="#5a2a00"/></svg>`
 // Free play borrows the reef.
 const freeWorld = 5
 let disposeGuide
@@ -522,18 +523,47 @@ function home() {
     play: chooseMode,
     demo,
     chime,
-    help() {
+    help: function help() {
       const id = Number(document.body.dataset.world)
       popup(
         'How to play',
         `<ol class="tutorial">
           <li>${art('ui', 0)}<div><strong>Explore the islands</strong>Drag to look around. Tap the ground to travel. Tap a landmark for a brushing quest.</div></li>
           <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Choose Dotted brush, scan an ordinary brush with My brush, or use Timed. Brush gently for ${clock(6 * duration(child()))}.</div></li>
-          <li><img src="./prop5.webp" alt=""><div><strong>Fill your treasure</strong>Keep brushing to collect up to ${most}. Then pick one of three chests!</div></li>
+          <li>${chestArt(id)}<div><strong>Collect treasure</strong>Brush to collect up to ${most} ${worlds[id].item}. Then pick a chest!</div></li>
           <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Find three sparkling treasures around the world. Visit your friend for the reward!</div></li>
-        </ol><button class="cta">Got it!</button>`,
+        </ol><button class="secondary" id="watch-demo">${icon(Play, 18)} Watch 30-second demo</button>
+        <button class="cta">Got it!</button>`,
       )
       $('dialog .cta').onclick = () => modal.close()
+      $('#watch-demo').onclick = () => {
+        popup(
+          'Brushing with dots',
+          `<video controls playsinline aria-label="BrushQuest gameplay with a simulated camera" src="./demo.mp4">
+             <track kind="captions" srclang="en" label="English" src="./demo.vtt">
+           </video>
+           <button class="secondary">Back to instructions</button>`,
+        )
+        modal.classList.add('gameplay-demo')
+        const video = $('dialog video')
+        video.muted = !data.sound
+        video.textTracks[0].mode = video.muted ? 'showing' : 'hidden'
+        const stop = () => {
+          video.pause()
+          video.removeAttribute('src')
+          video.load()
+          video.remove()
+          modal.removeEventListener('close', stop)
+        }
+        modal.addEventListener('close', stop)
+        $('dialog .secondary').onclick = () => {
+          stop()
+          help()
+          $('#watch-demo').focus()
+        }
+        // Native controls stay available if the browser requires another tap.
+        video.play().catch(() => {})
+      }
     },
   })
 }
@@ -1216,7 +1246,7 @@ function finish() {
    <div class="stars" role="img" aria-label="${collected} of ${most}">${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i};--fill:${Math.max(0, Math.min(1, collected / perZone - i))}"><img src="./prop5.webp" alt=""><img src="./prop5.webp" alt=""></span>`).join('')}</div>
    <p>${clock(6 * seconds)} · ${collected} of ${most} ${worlds[world].item}</p>
    <h2 class="pick">Pick a treasure chest!</h2>
-   <div class="chests">${[0, 1, 2].map((i) => `<button class="chest" style="--i:${i}" aria-label="Chest ${i + 1}">${closedChest}<img src="./art/sky4.webp" alt=""><span class="haul"></span></button>`).join('')}</div>
+   <div class="chests">${chestColors.map((color, i) => `<button class="chest" style="--i:${i}" aria-label="${color} chest">${chestArt(i)}${chestArt(i, true)}<span class="haul"></span></button>`).join('')}</div>
    <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${finale ? ' · includes 10 bonus' : ''} ${icon(ChevronRight, 18)}</a>
    ${gift ? '<button class="secondary equip">Equip ' + gift.name + '</button>' : ''}
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}

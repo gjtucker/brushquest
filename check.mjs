@@ -37,6 +37,12 @@ try {
   await click('.close')
   await click('#help')
   await page.screenshot({ path: '/tmp/intro.jpg' })
+  assert.equal(await page.locator('dialog video').count(), 0)
+  await click('#watch-demo')
+  await page.waitForSelector('dialog video[controls]')
+  assert.equal(await page.getAttribute('dialog video', 'src'), './demo.mp4')
+  await click('dialog .secondary')
+  assert.equal(await page.locator('dialog video').count(), 0)
   await click('dialog .cta')
   await click('#start')
   await page.screenshot({ path: '/tmp/launch.jpg' })
@@ -55,7 +61,19 @@ try {
   await page.clock.runFor(20000)
   assert.match(await page.textContent('.finish'), /Pick a treasure chest/)
   assert(!(await page.locator('.finish .cta').isVisible()))
+  assert.deepEqual(
+    await page.locator('.chest > img:visible').evaluateAll((imgs) =>
+      imgs.map((img) => img.getAttribute('src')),
+    ),
+    ['./art/chest0.webp', './art/chest1.webp', './art/chest2.webp'],
+  )
+  await page.screenshot({ path: '/tmp/three-chests.jpg' })
   await click('.chest:nth-child(2)')
+  assert.equal(
+    await page.getAttribute('.chest.open > img:visible', 'src'),
+    './art/open1.webp',
+  )
+  assert.equal(await page.locator('.chest.missed > img:first-child:visible').count(), 2)
   assert.equal(await page.locator('.chest.open').count(), 1)
   assert.equal(await page.locator('.chest .haul:not(:empty)').count(), 1)
   assert.equal(await page.locator('.chest.chosen').count(), 1)

@@ -1,5 +1,5 @@
 import { wearSrc } from './wearables.js'
-import { art, tones, companions, sparks, burst } from './magic.js'
+import { art, chestArt, tones, companions, sparks, burst } from './magic.js'
 import {
   ChevronLeft,
   ChevronRight,
@@ -35,9 +35,6 @@ import {
 import { islands, middle, points, viewport } from './voyage.js'
 import { quest, claim, discover, bounty } from './relics.js'
 const $ = (s) => document.querySelector(s)
-const terrain = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 5, 7, 10, 2, 9, 1, 11, 7]
-// Every island in a world stands on that world's own ground.
-const lands = (w) => Array(7).fill(terrain[w.id])
 const xy = ([x, y]) => 'left:' + x + 'px;top:' + y + 'px'
 const camps = [0, 1, 2, 3, 4, 4, 5]
 const buildings = [
@@ -142,7 +139,7 @@ export function mapScreen({
   function atlas() {
     popup(
       'Choose a world',
-      `<div class="atlas">${worlds.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.background})"><small>${count(w.id * worldSize, worldSize)}/${worldSize}</small><span>${w.name}</span></button>`).join('')}</div>`,
+      `<div class="atlas">${worlds.map((w) => `<button data-id="${w.id}" style="background-image:linear-gradient(transparent 10%,#03154edb),url(${w.thumbnail})"><small>${count(w.id * worldSize, worldSize)}/${worldSize}</small><span>${w.name}</span></button>`).join('')}</div>`,
     )
     modal.className = 'atlas-window'
     document
@@ -351,7 +348,7 @@ export function mapScreen({
           title = trip(n).title
         const scene =
           i === 5
-            ? `<img src="${cleared ? './art/sky4.webp' : './prop4.webp'}" alt="">`
+            ? chestArt(w.id, cleared)
             : i === 0
               ? c === 0
                 ? current === 0
@@ -390,11 +387,10 @@ export function mapScreen({
     document.body.classList.add('in-world')
     document.body.dataset.world = current
     document.body.style.setProperty('--tone', tones[current])
-    const land = lands(w)
     const landscape = islands
       .map(
-        (point, i) =>
-          `<img class="ground" style="${xy(point)}" src="./art/land${land[i]}.webp" alt="">`,
+        (point) =>
+          `<img class="ground" style="${xy(point)}" src="${w.ground}" alt="">`,
       )
       .join('')
     const towns = islands

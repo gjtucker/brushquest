@@ -1,12 +1,14 @@
 # BrushQuest
 
-[Play BrushQuest](https://gjtucker.github.io/brushquest/)
+[Play BrushQuest](https://gjtucker.github.io/brushquest/) · [Watch the 30-second demo](https://gjtucker.github.io/brushquest/demo.mp4)
 
 An independent, MIT-licensed brushing coach for the browser, inspired by Hum Kids. No affiliation with Colgate. Original fantasy illustrations and characters were generated for this project. The 3D mouth and toothbrush are procedural Three.js meshes. Dependency notices are in public/third-party.txt.
 
 ## Fantasy journey
 
 Explore 18 worlds in any order. Each has seven chapters of six stops, for **756 sessions** if you explore every branch. That covers 378 days at two sessions per day. The game combines 18 illustrated settings with different zone routes, three collection games, changing targets, chapter stories and lighting. The worlds and game mechanics recur as the combinations change.
+
+Choose **How to play → Watch 30-second demo** for a guided example with a simulated camera. The video and English captions load only when requested.
 
 Use the arrows or tap the world name to change worlds. Drag to explore, pinch or use + and − to zoom, and tap the ground to move your character. With the map focused, arrow keys pan and + and − zoom. The folded map shows all seven islands at once. Tap one to travel there or use the crosshair to return. Tap a landmark to choose a brushing quest or use **Start brushing** for the suggested stop. A locked landmark offers **Show the way**.
 
@@ -32,7 +34,9 @@ One brush on a local calendar day keeps a streak alive. The daily goal is two br
 
 ## Adding content
 
-Append new worlds in `journey.js` without reordering existing IDs. Include seven island names, the terrain and landmark mapping, brush palette, original mask name, eye spacing and eye position. Preserve all previously assigned gear IDs. The existing 19 masks occupy IDs 0–18 and the extra sets use nine consecutive IDs per world starting at 19. Add a new set to `wearables.js` with matching art under `public/wear/`, eye anchors, colors and emblem. The `mask` save field covers all face-tracked wearables. Choose a starting terrain and add a treasure hunt story in `map.js`. The island coordinates and landmark layouts live in `voyage.js`, bridge unlocks in `journey.js` and hunt rewards in `relics.js`. Add the companion and color in `magic.js`. Provide the matching WebP files under `public/` for the world and mask, plus `public/art/` for the baby and drop. Generate fallback frames with `FROM_BRUSH=<first new brush ID> node stills.mjs` against a local production build and rebuild. Run `npm test` for route, art and gear checks. Changing the number of stops or chapters per world requires migrating the stored stage IDs.
+For a new world with ID `n`, add its backdrop as `public/world{n}.webp` and its 344 × 224 world picker image as `public/art/atlas{n}.webp`. Under `public/art/`, provide a transparent 1536 × 1024 `land{n}.webp` with a clear center, plus three transparent 512 × 512 landmarks starting at `place{3*n}.webp`. All seven islands share the ground asset. The original nine worlds keep their existing landmark indices.
+
+Append new worlds in `journey.js` without reordering existing IDs. Include seven island names, the terrain and landmark mapping, brush palette, original mask name, eye spacing and eye position. Preserve all previously assigned gear IDs. The existing 19 masks occupy IDs 0–18 and the extra sets use nine consecutive IDs per world starting at 19. Add a new set to `wearables.js` with matching art under `public/wear/`, eye anchors, colors and emblem. The `mask` save field covers all face-tracked wearables. Add a treasure hunt story in `map.js`. The island coordinates and landmark layouts live in `voyage.js`, bridge unlocks in `journey.js` and hunt rewards in `relics.js`. Add the companion and color in `magic.js`. Provide the matching WebP files under `public/` for the world and mask, plus `public/art/` for the baby and drop. Generate fallback frames with `FROM_BRUSH=<first new brush ID> node stills.mjs` against a local production build and rebuild. Run `npm test` for route, art and gear checks. Changing the number of stops or chapters per world requires migrating the stored stage IDs.
 
 ## Comparison
 

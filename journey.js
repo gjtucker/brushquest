@@ -281,26 +281,13 @@ export const worlds = [
   background: './world' + id + '.webp',
   mask: id < 9 ? [0, 1, 2, 3, 5, 6, 4, 7, 8][id] : id + 1,
   brush: id + 2,
-  island: [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 2, 2, 1, 6, 7][id],
+  thumbnail: './art/atlas' + id + '.webp',
+  ground: './art/land' + id + '.webp',
+  // Sky Islands uses sky sprites. The original eight sets start at place0.
   landmarks:
     id === 0
       ? []
-      : id < 9
-        ? [0, 1, 2].map((i) => 3 * (id - 1) + i)
-        : [
-            // Later worlds share landmark art. Each borrows the pieces
-            // that suit it: eggs and a volcano for dinosaurs, shells for
-            // pirates, crystals for the caves, and so on.
-            [9, 10, 5],
-            [12, 13, 16],
-            [7, 8, 13],
-            [20, 18, 17],
-            [3, 4, 5],
-            [17, 14, 16],
-            [15, 1, 2],
-            [15, 16, 17],
-            [11, 7, 8],
-          ][id - 9],
+      : [0, 1, 2].map((i) => 3 * (id < 9 ? id - 1 : id) + i),
 }))
 export const brushes = [
   ['Classic', '#ef352f', '#ffb52e', '#24202c'],

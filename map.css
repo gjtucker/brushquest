@@ -127,7 +127,7 @@ body:has(.journey) main {
 .rock,
 .medal,
 .traveller,
-.chest,
+.isle .chest,
 .treasure b {
   position: absolute;
   display: grid;
@@ -205,7 +205,7 @@ body:has(.journey) main {
   filter: drop-shadow(0 6px 8px #013f8580);
   animation: float 3.8s ease-in-out infinite;
 }
-.chest {
+.isle .chest {
   width: 68%;
   bottom: 88%;
   left: 16%;
@@ -435,7 +435,7 @@ dialog.atlas-window {
     left: 49%;
     transform: scaleX(-1);
   }
-  .chest {
+  .isle .chest {
     width: 63%;
     left: 18%;
   }

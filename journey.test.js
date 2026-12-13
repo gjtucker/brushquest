@@ -27,6 +27,34 @@ import { award, duration, adjust, daysFor, streak } from './habits.js'
 import { quest, claim, discover } from './relics.js'
 import { wearSrc } from './wearables.js'
 import { migrate } from './family.js'
+import { chestArt, chestColors } from './magic.js'
+
+test('each world has its own ground, atlas thumbnail and landmarks', () => {
+  const used = new Set()
+  for (const w of worlds) {
+    assert.equal(w.ground, './art/land' + w.id + '.webp')
+    assert.equal(w.thumbnail, './art/atlas' + w.id + '.webp')
+    assert.equal(w.landmarks.length, w.id ? 3 : 0)
+    for (const [i, place] of w.landmarks.entries()) {
+      assert(!used.has(place), 'reused landmark ' + place)
+      used.add(place)
+      if (w.id >= 9) assert.equal(place, 3 * w.id + i)
+    }
+  }
+})
+
+test('each chest color has a closed and an open sprite', () => {
+  const open = ['sky4', 'open1', 'open2']
+  assert.equal(chestColors.length, open.length)
+  for (const [i, name] of open.entries()) {
+    for (const [revealed, sprite] of [[false, 'chest' + i], [true, name]]) {
+      const file = './art/' + sprite + '.webp'
+      assert(chestArt(i, revealed).includes(file))
+      assert(existsSync('public/' + file), file)
+    }
+  }
+})
+
 const fresh = () => {
   const p = { history: [] }
   upgrade(p)
@@ -41,6 +69,8 @@ test('a year of distinct reachable trips, with all six prompts, complete art and
     assert.equal(brushes[w.brush].world, w.id)
     for (const a of [
       w.background,
+      w.ground,
+      w.thumbnail,
       'mask' + w.mask + '.webp',
       'art/baby' + w.id + '.webp',
       'art/drop' + w.id + '.webp',
