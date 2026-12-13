@@ -1,0 +1,38 @@
+{
+  "duration": 30,
+  "world": 0,
+  "musicAt": 0,
+  "musicGain": 5,
+  "tagline": "Brushing is an <b>adventure</b>",
+  "closing": "Two minutes. Twice a day. <b>One big quest.</b>",
+  "url": "gjtucker.github.io/brushquest",
+  "footnote": "Free in your browser · Video never leaves your device",
+  "titleUntil": 1.6,
+  "endAt": 27.2,
+  "parts": [
+    { "clip": "map", "from": 24, "length": 63 },
+    { "clip": "worlds", "from": 0, "length": 73, "speed": 1.5 },
+    { "clip": "start", "from": 22, "length": 62, "speed": 1.15 },
+    { "clip": "setup", "from": 20, "length": 76, "speed": 1.7 },
+    { "clip": "play0", "from": 54, "length": 100 },
+    { "clip": "play0", "from": 215, "length": 65 },
+    { "clip": "play2", "from": 82, "length": 85 },
+    { "clip": "play5", "from": 47, "length": 75 },
+    { "clip": "play6", "from": 80, "length": 30 },
+    { "clip": "finish", "from": 0, "length": 100 },
+    { "clip": "photo", "from": 55, "length": 45 },
+    { "clip": "photo", "from": 196, "length": 40 },
+    { "clip": "gear", "from": 20, "length": 86 }
+  ],
+  "captions": [
+    { "text": "Explore <b>18 worlds</b> of brushing quests", "at": 1.7, "until": 4.4 },
+    { "text": "Pick a quest and <b>grab your brush</b>", "at": 4.6, "until": 6.5 },
+    { "text": "The camera finds your face <b>and your brush</b>", "at": 6.7, "until": 9.0 },
+    { "text": "Follow the 3D guide to <b>every tooth</b>", "at": 9.3, "until": 12.3 },
+    { "text": "Real brushing earns <b>stars and treasure</b>", "at": 12.6, "until": 14.5 },
+    { "text": "Six zones in <b>two minutes</b>", "at": 14.8, "until": 17.3 },
+    { "text": "Keep going and <b>your egg hatches!</b>", "at": 17.6, "until": 20.8 },
+    { "text": "Win coins, friends <b>and AR gear</b>", "at": 21.1, "until": 24.2 },
+    { "text": "Then snap a <b>victory photo</b>", "at": 24.4, "until": 27.1 }
+  ]
+}
