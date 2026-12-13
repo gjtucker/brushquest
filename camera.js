@@ -2,6 +2,7 @@ import { sight } from './sight.js'
 import { wearSrc } from './wearables.js'
 import { ovalWidth, framing } from './readiness.js'
 import { markerDetector } from './tracker.js'
+import { brushTrack, steadyFields } from './follow.js'
 
 export function camera(view) {
   const video = view.querySelector('video')
@@ -74,10 +75,39 @@ export function camera(view) {
   let closed = false,
     stream,
     interval,
-    previous,
     detect,
-    lastSeen = -Infinity,
-    lastMoved = -Infinity
+    capSeen = -Infinity
+  // Body pose finds the brushing fist, which keeps the brush located while
+  // the dotted cap is turned away, and rules out look-alikes across the room.
+  let body,
+    posed = 0,
+    fist = null,
+    fistSeen = -Infinity,
+    head = null
+  let track = brushTrack(),
+    brush = track.state(0),
+    calm = steadyFields(1.2, 0.5)
+  // The fist nearest the mouth, in analysis pixels, if it is close enough
+  // to be holding a brush there.
+  function nearest(p, w, h) {
+    const mouth = face
+      ? { x: 1 - face.x, y: face.y, width: face.width }
+      : p.head > 0.5 && { ...p.mouth, width: p.ears * 1.15 }
+    if (!mouth) return null
+    let best = null,
+      least = 1.7
+    for (const hand of p.hands) {
+      if (hand.seen < 0.5) continue
+      const d =
+        Math.hypot(hand.x - mouth.x, ((hand.y - mouth.y) * h) / w) /
+        mouth.width
+      if (d < least) {
+        least = d
+        best = { x: hand.x * w, y: hand.y * h }
+      }
+    }
+    return best
+  }
   let lastFrame = -1
   function scan() {
     if (video.readyState < 2 || document.hidden || !stream.active) return
@@ -108,8 +138,8 @@ export function camera(view) {
         )
         if (f) {
           seen = time
-          face = f
-          position(f, w / h)
+          face = calm(f, time)
+          position(face, w / h)
         }
       } catch {
         failed = true
@@ -117,30 +147,78 @@ export function camera(view) {
         model = null
       }
     }
+    let fresh = false
+    // Strokes are a few a second, so a hidden cap needs every frame; a cap
+    // in view only needs the fist now and then to vouch for it.
+    if (body && !timed && time - posed > (pos ? 190 : 60)) {
+      posed = time
+      try {
+        const p = body.read(canvas, time)
+        const hand = p && nearest(p, w, h)
+        if (hand) {
+          fist = hand
+          fistSeen = time
+          fresh = true
+        }
+        // The body still shows where the head is when hands and a brush
+        // hide too much of the face for the face model.
+        head = p && p.head > 0.6 ? p : null
+      } catch {
+        body.close()
+        body = null
+      }
+    }
+    if (head && time - seen > 300 && time - posed < 10) {
+      const width = head.ears * 1.15
+      seen = time
+      face = calm(
+        {
+          width,
+          x: 1 - head.mouth.x,
+          y: head.mouth.y,
+          eyeSpan: head.eyeSpan * 0.92,
+          eyes: head.eyes.y,
+          center: 1 - head.eyes.x,
+          angle: head.angle,
+        },
+        time,
+      )
+      position(face, w / h)
+    }
     if (time - seen > 450) face = null
     mask.hidden = !face || !mask.hasAttribute('src')
     hat.hidden = !face || !hat.hasAttribute('src')
     tracker?.read(ctx, w, h, time - seen < 240 ? face : null, time)
-    if (pos) {
-      // Marker location relative to the mouth, in face widths.
-      offset = face
+    if (timed) return
+    if (pos) capSeen = time
+    const unit = face ? face.width * w : w * 0.25
+    // Between pose readings the last fist still vouches for a cap, but
+    // only a new reading may stand in for one.
+    brush =
+      pos || fresh
+        ? track.update(
+            time,
+            pos || null,
+            time - fistSeen < 400 ? fist : null,
+            unit,
+          )
+        : track.state(time)
+    const at = brush.position
+    // Brush location relative to the mouth, in face widths.
+    offset =
+      at && face
         ? {
-            x: (1 - pos.x / w - face.x) / face.width,
-            y: ((pos.y / h - face.y) * h) / w / face.width,
+            x: (1 - at.x / w - face.x) / face.width,
+            y: ((at.y / h - face.y) * h) / w / face.width,
           }
         : null
-      if (previous && time - lastSeen < 250) {
-        const delta = Math.hypot(pos.x - previous.x, pos.y - previous.y)
-        if (delta > Math.max(1.4, pos.r * 0.42) && delta < pos.r * 15)
-          lastMoved = time
-      }
-      lastSeen = time
-      previous = pos
-      ring.style.left = (1 - pos.x / w) * 100 + '%'
-      ring.style.top = (pos.y / h) * 100 + '%'
-      ring.style.width = Math.max(11, ((pos.r * 12) / w) * 100) + '%'
-      ring.hidden = false
-    } else if (time - lastSeen > 300) ring.hidden = true
+    if (at) {
+      ring.style.left = (1 - at.x / w) * 100 + '%'
+      ring.style.top = (at.y / h) * 100 + '%'
+      ring.style.width = Math.max(11, ((at.r * 12) / w) * 100) + '%'
+    }
+    ring.hidden = !at
+    ring.classList.toggle('guess', brush.source === 'hand')
   }
   return {
     async open() {
@@ -170,6 +248,14 @@ export function camera(view) {
           .catch(() => {
             failed = true
           })
+        // Optional: without it the cap alone is followed, as before.
+        import('./face.js')
+          .then((m) => (closed ? null : m.poseDetector()))
+          .then((instance) => {
+            if (closed) instance?.close()
+            else body = instance
+          })
+          .catch(() => {})
       }
     },
     wear(item) {
@@ -192,8 +278,10 @@ export function camera(view) {
     set timed(value) {
       timed = value
       ring.hidden = true
-      previous = offset = null
-      lastSeen = lastMoved = -Infinity
+      offset = null
+      capSeen = -Infinity
+      track = brushTrack()
+      brush = track.state(0)
     },
     get framing() {
       return framing(this.hasFace ? face : null, canvas.width / canvas.height)
@@ -205,7 +293,7 @@ export function camera(view) {
         !this.framing &&
         performance.now() - seen < 300 &&
         (timed ||
-          (performance.now() - lastSeen < 215 &&
+          (performance.now() - capSeen < 215 &&
             offset &&
             Math.hypot(offset.x, offset.y) < 1.55))
       )
@@ -254,16 +342,22 @@ export function camera(view) {
       a.click()
     },
     get visible() {
-      return performance.now() - lastSeen < 330
+      return !!track.state(performance.now()).position
     },
     get moving() {
-      return this.visible && performance.now() - lastMoved < 360
+      return track.state(performance.now()).moving
+    },
+    // 'cap' when the dots are in view, 'hand' when the fist stands in.
+    get source() {
+      return track.state(performance.now()).source
     },
     close() {
       closed = true
       tracker?.close()
       model?.close()
       model = null
+      body?.close()
+      body = null
       clearInterval(interval)
       stream?.getTracks().forEach((t) => t.stop())
       video.srcObject = null

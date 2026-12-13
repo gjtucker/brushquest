@@ -913,3 +913,7 @@ main {
     font-size: 25px;
   }
 }
+/* The fist is standing in for a cap the camera cannot see. */
+.ring.guess {
+  border-style: dashed;
+}
