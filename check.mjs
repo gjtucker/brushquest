@@ -56,7 +56,8 @@ try {
   assert.match(await page.textContent('.finish'), /Pick a treasure chest/)
   assert(!(await page.locator('.finish .cta').isVisible()))
   await click('.chest:nth-child(2)')
-  assert.equal(await page.locator('.chest.open').count(), 3)
+  assert.equal(await page.locator('.chest.open').count(), 1)
+  assert.equal(await page.locator('.chest .haul:not(:empty)').count(), 1)
   assert.equal(await page.locator('.chest.chosen').count(), 1)
   for (const [width, height] of [
     [320, 568],

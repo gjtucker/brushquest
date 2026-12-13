@@ -110,19 +110,12 @@ test('one payment per purchase, no duplicate gifts, per-player balances', () => 
     q = fresh()
   const it = brushes[2]
   assert(!buy(p, it))
-  const [{ gift, coins }, ...others] = treasure(p, worlds[0], true, false, () => 0)
+  const { gift, coins } = treasure(p, worlds[0], true, false, () => 0)
   assert.equal(coins, 2)
   assert.equal(gift, masks[0])
   assert.equal(p.coins, 2)
-  // The other chests hold the two remaining piles and never the same gear.
-  assert.deepEqual(
-    others.map((o) => o.coins),
-    [5, 9],
-  )
-  assert.equal(new Set([gift, ...others.map((o) => o.gift)]).size, 3)
-  assert(!others.some((o) => owns(p, o.gift)))
-  assert.equal(treasure(p, worlds[0], false, true, () => 0.999)[0].coins, 22)
-  assert.equal(treasure(p, worlds[0], false, false, () => 0)[0].gift, masks[19])
+  assert.equal(treasure(p, worlds[0], false, true, () => 0.999).coins, 22)
+  assert.equal(treasure(p, worlds[0], false, false, () => 0).gift, masks[19])
   p.coins = it.price
   assert(buy(p, it))
   assert(owns(p, it) && !owns(q, it))
@@ -130,7 +123,7 @@ test('one payment per purchase, no duplicate gifts, per-player balances', () => 
   assert.equal(p.coins, 0)
   assert.equal(q.coins, 0)
   p.owned = masks.map((m) => 'mask' + m.id)
-  assert.equal(treasure(p, worlds[0], false, false, () => 0)[0].gift, null)
+  assert.equal(treasure(p, worlds[0], false, false, () => 0).gift, null)
 })
 test('local vacation dates repair streaks across year boundaries and clear independently', () => {
   const p = fresh(),
@@ -238,7 +231,7 @@ test('ten themed wearables per world retain stable IDs and usable art', () => {
     }
     const p = fresh()
     for (let i = 0; i < items.length; i++) {
-      const [{ gift }] = treasure(p, w, i === 0, false, () => 0)
+      const { gift } = treasure(p, w, i === 0, false, () => 0)
       assert.equal(gift.world, w.id)
       p.mask = gift.id
       assert.equal(gear(p, 'mask'), gift)

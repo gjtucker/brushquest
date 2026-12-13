@@ -1160,8 +1160,7 @@ function finish() {
     finale = advanced && m.finale
   // The prize is settled and saved now. Choosing a chest only reveals it,
   // so leaving this screen early loses nothing.
-  const chests = treasure(p, worlds[world], first, finale)
-  const { coins, gift } = chests[0]
+  const { coins, gift } = treasure(p, worlds[world], first, finale)
   p.history.push({
     date: Date.now(),
     stars,
@@ -1258,17 +1257,13 @@ function finish() {
         $('.pick').textContent = gift
           ? 'You found ' + gift.name + '!'
           : coins + ' coins!'
-        const rest = chests.slice(1)
+        // The other chests slip away unopened, so there is nothing to regret.
         for (const other of boxes) {
           other.disabled = true
-          other.classList.add('open')
-          if (other === box) show(other, chests[0])
-          else {
-            other.classList.add('missed')
-            show(other, rest.shift())
-          }
+          if (other !== box) other.classList.add('missed')
         }
-        box.classList.add('chosen')
+        box.classList.add('open', 'chosen')
+        show(box, { coins, gift })
         chime(523, 659, 784, 1046)
         burst(...center(box), gift ? 40 : 24, true)
       }),

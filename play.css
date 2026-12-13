@@ -603,9 +603,9 @@ body.show-finish.in-world:before {
   scale: 1.12;
 }
 .chest.missed {
-  scale: 0.82;
-  opacity: 0.7;
-  filter: saturate(0.6);
+  scale: 0.6;
+  opacity: 0;
+  pointer-events: none;
 }
 .finish.picking
   :is(.wallet, .equip, .new-pals, .achievement, #victory, .cta, .finish-links) {

@@ -536,39 +536,26 @@ export function buy(p, it) {
   p.owned.push(it.type + it.id)
   return true
 }
-// Three chests wait at the end of a round. Every chest is drawn the same
-// way, so whichever one the player taps is as lucky as any other: the first
-// entry is the prize, saved at once, and the rest show what the others held.
-// Coins come in a small, middling and large pile, one of each.
+// Three chests wait at the end of a round and all are equally lucky: the
+// prize is drawn and saved here, and whichever chest the player taps holds
+// it. The pile of coins is small, middling or large.
 export function treasure(p, world, first, finale, rand = Math.random) {
   const themed = masks[world.mask]
-  const shown = []
-  const pile = (tier) => [2, 5, 9][tier] + Math.floor(rand() * [3, 3, 4][tier])
-  const gear = () => {
-    if (rand() >= 0.09) return null
-    const free = (m) => !owns(p, m) && !shown.includes(m)
-    if (free(themed)) return themed
-    const local = worldGear(world.id).filter(free)
-    const available = local.length ? local : masks.filter(free)
-    return available[Math.floor(rand() * available.length)] ?? null
-  }
   const tier = Math.floor(rand() * 3)
-  const won = { coins: pile(tier) + (finale ? 10 : 0), gift: null }
-  won.gift =
-    first && p.owned.length === 0 && !owns(p, themed) ? themed : gear()
-  if (won.gift) {
-    shown.push(won.gift)
-    p.owned.push('mask' + won.gift.id)
+  const coins =
+    [2, 5, 9][tier] + Math.floor(rand() * [3, 3, 4][tier]) + (finale ? 10 : 0)
+  let gift = null
+  if (first && p.owned.length === 0 && !owns(p, themed)) gift = themed
+  else if (rand() < 0.09) {
+    const local = worldGear(world.id).filter((m) => !owns(p, m))
+    const available = local.length ? local : masks.filter((m) => !owns(p, m))
+    gift = !owns(p, themed)
+      ? themed
+      : (available[Math.floor(rand() * available.length)] ?? null)
   }
-  p.coins += won.coins
-  const rest = [0, 1, 2]
-    .filter((t) => t !== tier)
-    .map((t) => {
-      const other = { coins: pile(t), gift: gear() }
-      if (other.gift) shown.push(other.gift)
-      return other
-    })
-  return [won, ...rest]
+  if (gift) p.owned.push('mask' + gift.id)
+  p.coins += coins
+  return { coins, gift }
 }
 export function gearArt(item) {
   if (item.type === 'mask')
