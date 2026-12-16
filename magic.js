@@ -158,8 +158,8 @@ export function fly(source, target, html) {
     }
   }
 }
-export const buddy = (id) =>
-  `<div class="incubator" style="--tone:${tones[id]}" aria-hidden="true"><div class="hatchling">${art('baby', id)}</div><div class="egg"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="nest"></div></div>`
+export const buddy = (id, src = './art/baby' + id + '.webp') =>
+  `<div class="incubator" style="--tone:${tones[id]}" aria-hidden="true"><div class="hatchling"><img src="${src}" alt=""></div><div class="egg"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="nest"></div></div>`
 // The egg belongs to the round that first brings a friend along. In every
 // other round the friend is already out, catching what the player collects.
 export function hatch(step, fresh = true) {

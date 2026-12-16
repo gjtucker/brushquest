@@ -1,5 +1,5 @@
 import { readClip } from './clip.js'
-import { fitBrush, stablePose, validBrush } from './plain.js'
+import { fitBrush, fitPose, validBrush } from './plain.js'
 import { angleError } from './axis.js'
 
 const names = ['left', 'front', 'right']
@@ -38,6 +38,7 @@ export function trainer({ camera, player, save, reset, popup, chime }) {
     model,
     frames = [],
     poses = [],
+    tolerances = [],
     since,
     lastTime,
     lastGood
@@ -145,6 +146,7 @@ export function trainer({ camera, player, save, reset, popup, chime }) {
       prompt.textContent =
         'Move your brush gently. Does the line follow the handle?'
       model.poses = poses.length === 3 ? poses.slice() : []
+      model.tolerances = poses.length === 3 ? tolerances.slice() : []
       camera.trackBrush(model)
       info.querySelector('progress').outerHTML =
         swatch(model) + '<button id="again">Retry</button>'
@@ -236,9 +238,13 @@ export function trainer({ camera, player, save, reset, popup, chime }) {
       if (frames.length > 14) frames.shift()
       meter.value = frames.length / 14
       status.textContent = 'Hold that position…'
-      const angle = frames.length === 14 ? stablePose(frames) : null
-      if (angle != null) {
-        poses.push(angle)
+      const fit = frames.length === 14 ? fitPose(frames) : null
+      if (frames.length === 14 && !fit)
+        status.textContent = 'Keep the handle steady for a moment'
+      if (fit) {
+        if (poses.length === 0) tolerances = []
+        tolerances.push(fit.tolerance)
+        poses.push(fit.angle)
         chime(620, 880)
         set(poses.length === 3 ? 'review' : 'pose')
       }

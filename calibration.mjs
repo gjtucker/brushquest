@@ -110,9 +110,12 @@ try {
   await p.click('.setup .cta')
   const profile = await saved()
   assert.equal(profile.poses.length, 3)
+  assert.equal(profile.tolerances.length, 3)
+  assert(profile.tolerances.every((d) => d >= 16 && d <= 28))
   assert.deepEqual(Object.keys(profile).sort(), [
     'poses',
     'sections',
+    'tolerances',
     'version',
   ])
   assert.equal(profile.sections.length, 3)

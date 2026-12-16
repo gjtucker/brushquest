@@ -1,3 +1,11 @@
+import { atmosphere, skyClock } from './skies.js'
+import {
+  bossStage,
+  creature,
+  guardianName,
+  growth,
+  companionText,
+} from './legends.js'
 import { wearSrc } from './wearables.js'
 import { art, chestArt, tones, companions, sparks, burst } from './magic.js'
 import {
@@ -124,6 +132,7 @@ export function mapScreen({
   modal,
   popup,
   play,
+  fx,
   demo,
   help,
   chime,
@@ -134,11 +143,24 @@ export function mapScreen({
   const avatar =
     player.costume != null && player.costume >= 0
       ? player.costume >= 6
-        ? './art/baby' + (player.costume - 6) + '.webp'
+        ? creature(
+            player.costume - 6,
+            growth(worldFor(player.costume - 6, player), done),
+          )
         : './friend' + player.costume + '.webp'
       : './finn.webp'
   const maps = worlds.map((w) => worldFor(w.id, player))
-  let current, titles, chapter, view, focus, visitor, w, islands, middle, points
+  let stopClock,
+    current,
+    titles,
+    chapter,
+    view,
+    focus,
+    visitor,
+    w,
+    islands,
+    middle,
+    points
   const count = (world, c) =>
     world.pins.filter((i) => done.has(baseFor(world.id, c) + i)).length
   const total = (world) => worldProgress(done, world)
@@ -157,7 +179,7 @@ export function mapScreen({
   function regions() {
     popup(
       worlds[current].name,
-      `<p>${titles.length} islands · ${total(w)} of ${w.size} quests complete</p><div class="chapters">${titles
+      `<p>${titles.length} islands · ${total(w)} of ${w.size} quests complete</p><button class="guardian-link" data-boss><img src="${creature(current, 3)}" alt=""><span>${guardianName(current)}<small>${done.has(bossStage(w)) ? 'Rescued · revisit' : 'Guardian quest'} · ${titles.at(-1)}</small></span></button><div class="chapters">${titles
         .map((name, i) => {
           const n = baseFor(current, i)
           return `<button class="secondary" aria-pressed="${i === focus}" data-chapter="${i}">${i + 1}. ${name}<span>${accessible(done, n, w) ? count(w, i) + '/' + w.pins.length : icon(Lock, 16)}</span></button>`
@@ -169,6 +191,7 @@ export function mapScreen({
     document
       .querySelectorAll('[data-chapter]')
       .forEach((b) => (b.onclick = () => visit(+b.dataset.chapter)))
+    $('[data-boss]').onclick = () => visit(titles.length - 1)
     $('#overview').onclick = () => {
       modal.close()
       view.overview()
@@ -207,8 +230,8 @@ export function mapScreen({
       next = q.islands.find((c) => !q.found(c))
     popup(
       name + '’s quest',
-      `<div class="speaker">${art('baby', id)}<div>${q.claimed ? 'Thanks, explorer! You found all three.' : q.count === 3 ? 'You did it! Here’s your treasure.' : quote[id] + ' Can you find my three ' + w.item + '?'}</div></div>
-   <div class="finds">${q.islands.map((c) => `<button data-hint="${c}" class="${q.found(c) ? 'found' : ''}">${art('drop', id)}${titles[c]}${q.found(c) ? icon(Check, 17) : ''}</button>`).join('')}</div>
+      `<div class="speaker"><img src="${creature(id, growth(maps[id], done))}" alt=""><div>${q.claimed ? 'Thanks, explorer! You found all three.' : q.count === 3 ? 'You did it! Here’s your treasure.' : quote[id] + ' Can you find my three ' + w.item + '?'}</div></div>
+   <small>${companionText(maps[id], done)}</small><div class="finds">${q.islands.map((c) => `<button data-hint="${c}" class="${q.found(c) ? 'found' : ''}">${art('drop', id)}${titles[c]}${q.found(c) ? icon(Check, 17) : ''}</button>`).join('')}</div>
    <small>${q.claimed ? 'Reward collected' : q.count === 3 ? 'All three treasures found!' : 'Tap the sparkling treasures on the map. You can search locked islands too.'}</small>
    <button class="cta">${q.claimed ? 'Keep exploring' : q.count === 3 ? 'Collect ' + bounty + ' coins' : 'Show me where'}</button>`,
     )
@@ -313,7 +336,9 @@ export function mapScreen({
     $('#start').innerHTML =
       icon(n != null ? Play : MapIcon, 24) +
       (n != null
-        ? 'Start brushing'
+        ? n === bossStage(w)
+          ? 'Rescue ' + companions[current]
+          : 'Start brushing'
         : nextRegions(done, w, c).length
           ? 'Choose island'
           : 'Explore worlds')
@@ -359,9 +384,11 @@ export function mapScreen({
         const n = base + i,
           cleared = done.has(n),
           open = accessible(done, n, w),
-          title = trip(n, player).title
-        const scene =
-          i === 5
+          boss = n === bossStage(w),
+          title = boss ? guardianName(current) : trip(n, player).title
+        const scene = boss
+          ? `<img src="${creature(current, 3)}" alt="">`
+          : i === 5
             ? chestArt(w.id, cleared)
             : i === 0
               ? c === 0
@@ -374,19 +401,24 @@ export function mapScreen({
                 : current === 0
                   ? art('sky', (i + c) % 3)
                   : art('place', w.landmarks[(i + c) % 3])
-        return `<button class="poi stop${i} ${i === 5 ? 'treasure' : ''} ${cleared ? 'cleared' : open ? 'choice' : 'future'}" style="${xy([x, y])}" data-stage="${n}" data-stop="${i}" aria-label="${titles[c]} · ${title}, ${cleared ? 'replay' : open ? 'available' : 'locked'}">
+        return `<button class="poi ${boss ? 'guardian-pin' : ''} stop${i} ${i === 5 ? 'treasure' : ''} ${cleared ? 'cleared' : open ? 'choice' : 'future'}" style="${xy([x, y])}" data-stage="${n}" data-stop="${i}" aria-label="${titles[c]} · ${title}, ${cleared ? 'replay' : open ? 'available' : 'locked'}">
      <span class="structure">${scene}</span><span class="seal">${cleared ? icon(Check, 22) : open ? icon(Flag, 20) : icon(Lock, 18)}</span>
-     <span class="caption">${i === 5 ? 'Treasure' : title.split(' · ')[0]}</span></button>`
+     <span class="caption">${boss ? (cleared ? 'Guardian' : 'Rescue') : i === 5 ? 'Treasure' : title.split(' · ')[0]}</span></button>`
       })
       .join('')
   }
   function draw(id) {
     const wholeMap = $('.map-port')?.classList.contains('chart')
     modal.close()
+    stopClock?.()
     view?.close()
+    if (current != null && id !== current)
+      fx('travel', (id + worlds.length) % worlds.length)
     current = (id + worlds.length) % worlds.length
     w = maps[current]
     const geo = geography(w)
+    const form = growth(w, done),
+      pet = creature(current, form)
     ;({ islands, middle, points } = geo)
     const q = quest(player, current)
     titles = w.islands
@@ -411,7 +443,7 @@ export function mapScreen({
     const landscape = islands
       .map(
         (point) =>
-          `<img class="ground" style="${xy(point)}" src="${w.ground}" alt="">`,
+          `<img class="ground" style="${xy(point)}" src="${w.ground}" alt="">${current === 0 ? `<div class="waterfall" style="${xy([point[0] + 815, point[1] + 467])}" aria-hidden="true"><i></i><i></i><i></i></div>` : ''}`,
       )
       .join('')
     const towns = islands
@@ -421,12 +453,13 @@ export function mapScreen({
         return `<div class="town" data-land="${i}">
        <button class="island-title ${open ? 'open' : ''}" style="${xy([x + 497, y + 518])}" data-visit="${i}">${open ? icon(Compass, 25) : icon(Lock, 20)} ${titles[i]} <small>${count(w, i)}/${w.pins.length}</small></button>
        ${pins(w, i)}
-       <button class="camp-trigger" aria-label="${buildings[camp(i)]} · ${companions[current]}" style="${xy([x + 482, y + 309])}">${art('camp', camps[camp(i)])}${art('baby', current)}<b>${i ? '?' : '!'}</b></button>
+       <button class="camp-trigger" aria-label="${buildings[camp(i)]} · ${companions[current]}" style="${xy([x + 482, y + 309])}">${art('camp', camps[camp(i)])}<img src="${pet}" alt=""><b>${i ? '?' : '!'}</b></button>
        ${q.islands.includes(i) && !q.found(i) ? `<button class="relic" style="${xy([x + [690, 235, 764, 788, 195, 799, 620][i % 7], y + [406, 404, 398, 221, 211, 225, 405][i % 7]])}" aria-label="Find ${w.item} in ${titles[i]}">${art('drop', current)}</button>` : ''}
        </div>`
       })
       .join('')
     main.innerHTML = `<section class="realm">
+      ${atmosphere(current)}
       <div class="map-port" tabindex="0" aria-label="Explore ${w.name}. Drag or use arrow keys to pan. Use plus or minus to zoom.">
         <div class="terrain">${landscape}${roads(done, w, geo)}${towns}
           <div class="roamer"><span class="traveller ${avatar.includes('finn') ? '' : 'buddy'}"><img src="${avatar}" alt="">${mask && avatar.includes('finn') ? '<img class="hero-mask" style="--eyes:' + mask.anchor * 100 + '%;width:' + 21.5 / mask.span + '%" src="' + wearSrc(mask) + '" alt="">' : ''}</span></div>
@@ -439,7 +472,7 @@ export function mapScreen({
         <button class="region"></button></div>
         <button class="round" aria-label="Next world">${icon(ChevronRight, 26)}</button>
       </div>
-      <button class="quest-log">${art('baby', current)}<span>${companions[current]}’s quest<small>${art('drop', current)}<b class="quest-count"></b></small></span></button>
+      <button class="quest-log"><img src="${pet}" alt=""><span>${companions[current]}’s quest<small>${art('drop', current)}<b class="quest-count"></b></small></span></button>
       <div class="tools">
         <button class="round" id="overview-map" aria-label="Whole map" title="Whole map">${icon(MapIcon, 24)}</button>
         <button class="round" id="locate" aria-label="Return to my character" title="Return to my character">${icon(LocateFixed, 24)}</button>
@@ -452,6 +485,7 @@ export function mapScreen({
       </div>
       <div class="map-hint"><span>${icon(Move, 16)} Drag to explore</span><span>${icon(Compass, 16)} Tap an island</span></div>
     </section>`
+    stopClock = skyClock($('.realm'))
     const port = $('.map-port')
     focus = c
     view = viewport(port, middle(c), geo, (x, y, z, lo, hi) => {
@@ -530,5 +564,8 @@ export function mapScreen({
     }
   }
   draw(locationOf(player.mapBase)?.id ?? 0)
-  return () => view?.close()
+  return () => {
+    stopClock?.()
+    view?.close()
+  }
 }

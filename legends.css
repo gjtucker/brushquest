@@ -1,0 +1,677 @@
+/* The sky sits behind the islands. The time tint never dims controls. */
+.skies {
+  position: absolute;
+  inset: calc(-1 * var(--header)) 0 calc(-1 * var(--low));
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+[data-light='dawn'] .skies {
+  background: linear-gradient(155deg, #ffb89055, transparent 64%);
+}
+[data-light='sunset'] .skies {
+  background: linear-gradient(25deg, #730c6844, transparent 52%, #ffad5159);
+}
+[data-light='night'] .skies {
+  background: linear-gradient(#0f105788, #35298357 48%, #020d545c);
+}
+[data-light='night'] .skies:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background:
+    radial-gradient(circle, #fffcd9 1px, transparent 1.7px) 0 0/167px 117px,
+    radial-gradient(circle, #a6ffff 1px, transparent 2px) 41px 19px/317px 135px;
+}
+.skies i {
+  position: absolute;
+  display: block;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffadb;
+  box-shadow: 0 0 8px #fff;
+  opacity: 0;
+  animation: weather calc(9s * var(--d)) linear var(--offset) infinite;
+}
+@keyframes weather {
+  0% {
+    translate: 0 -34vh;
+    opacity: 0;
+  }
+  24%,
+  72% {
+    opacity: 0.86;
+  }
+  44% {
+    translate: -4vw 0;
+  }
+  100% {
+    translate: 8vw 41vh;
+    opacity: 0;
+    rotate: 240deg;
+  }
+}
+.skies:is(.firefly, .glint, .cinder, .steam, .bubble) i {
+  animation-direction: reverse;
+}
+.skies.firefly i {
+  background: #fbff77;
+  box-shadow: 0 0 10px 4px #b5ff65;
+  animation-duration: calc(var(--d) * 6s);
+}
+.skies.glint i {
+  background: #8afaff;
+  box-shadow: 0 0 12px 3px #9a75ff;
+}
+.skies.cinder i {
+  background: #ffeb75;
+  box-shadow: 0 0 9px 2px orange;
+}
+.skies:is(.mist, .steam) i {
+  width: clamp(78px, 16vw, 230px);
+  height: 60px;
+  background: radial-gradient(ellipse, #fff7, transparent 70%);
+  box-shadow: none;
+  animation-name: drift;
+  animation-duration: calc(var(--d) * 32s);
+}
+.skies.steam i {
+  width: 90px;
+  animation-name: weather;
+  animation-duration: calc(var(--d) * 9s);
+}
+.skies.bubble i {
+  width: calc(var(--size) * 3);
+  box-shadow: inset 1px -1px 5px #b2ffff;
+  border: 1px solid #bfffff88;
+  background: radial-gradient(circle at 30% 25%, white 6%, transparent 18%);
+}
+.skies:is(.petal, .leaf, .sugar) i {
+  width: calc(var(--size) * 1.7);
+  border-radius: 80% 15%;
+  background: linear-gradient(45deg, #ff689a, #ffefd6);
+  box-shadow: none;
+}
+.skies.leaf i {
+  background: linear-gradient(45deg, #89d64e, #feff78);
+}
+.skies.sugar i {
+  border-radius: 2px;
+  height: 5px;
+  background: #ffcc40;
+}
+.skies.sugar i:nth-child(odd) {
+  background: #66fff3;
+}
+.skies.sugar i:nth-child(3n) {
+  background: #ff659e;
+}
+.skies:is(.rain, .meteor, .sand) i {
+  width: 2px;
+  height: 22px;
+  box-shadow: none;
+  rotate: 22deg;
+  background: linear-gradient(transparent, #aeeaff);
+  animation: rain calc(1.6s * var(--d)) linear var(--offset) infinite;
+}
+.skies.meteor i {
+  height: 90px;
+  width: 3px;
+  rotate: 51deg;
+  animation-duration: calc(5s * var(--d));
+}
+.skies.sand i {
+  height: 5px;
+  rotate: 80deg;
+  background: #ffdc75;
+  animation-name: drift;
+  animation-duration: calc(9s * var(--d));
+}
+@keyframes rain {
+  from {
+    translate: 15vw -50vh;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  to {
+    translate: -15vw 48vh;
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    translate: -48vw 0;
+    opacity: 0;
+  }
+  42% {
+    opacity: 0.8;
+  }
+  to {
+    translate: 55vw -8vh;
+    opacity: 0;
+  }
+}
+.skies b {
+  position: absolute;
+  left: 0;
+  top: calc(24% + var(--i) * 5%);
+  animation: roam 39s linear calc(-8s - var(--i) * 1.15s) infinite;
+}
+.skies .bird:before,
+.skies .bird:after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 6px;
+  border-radius: 50%;
+  border-top: 3px solid #fbfdffed;
+  transform-origin: right center;
+  animation: flap 0.64s ease-in-out alternate infinite;
+}
+.skies .bird:after {
+  scale: -1 1;
+}
+@keyframes flap {
+  from {
+    rotate: -19deg;
+  }
+  to {
+    rotate: 34deg;
+  }
+}
+@keyframes roam {
+  0% {
+    translate: -15vw 2vh;
+  }
+  35% {
+    translate: 35vw -8vh;
+  }
+  70% {
+    translate: 82vw 5vh;
+  }
+  to {
+    translate: 117vw 0;
+  }
+}
+.skies .fish {
+  width: 26px;
+  height: 15px;
+  background: linear-gradient(120deg, #ff9026 35%, #fff7ad 36% 52%, orange 53%);
+  border-radius: 50%;
+  top: calc(47% + var(--i) * 6%);
+  animation-duration: 24s;
+}
+.skies .fish:before {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  width: 4px;
+  height: 4px;
+  background: #114;
+  border-radius: 50%;
+}
+.skies .fish:after {
+  content: '';
+  position: absolute;
+  right: 93%;
+  border: 8px solid transparent;
+  border-left: 11px solid orange;
+  border-right: none;
+}
+.waterfall {
+  position: absolute;
+  width: 48px;
+  height: 119px;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 15% 85%, transparent);
+}
+.waterfall i {
+  position: absolute;
+  left: 15%;
+  height: 70%;
+  width: 11%;
+  background: linear-gradient(transparent, #eeffffce);
+  animation: flow 0.79s linear infinite;
+}
+.waterfall i:nth-child(2) {
+  left: 45%;
+  animation-delay: -0.28s;
+}
+.waterfall i:nth-child(3) {
+  left: 79%;
+  animation-delay: -0.59s;
+}
+@keyframes flow {
+  from {
+    translate: 0 -100%;
+  }
+  to {
+    translate: 0 146%;
+  }
+}
+.town:not(.here) .relic:not(:focus) {
+  animation-play-state: paused;
+}
+body:has(dialog[open]) .realm :is(.skies *, .waterfall i),
+body:has(dialog[open]) .game .spell * {
+  animation-play-state: paused;
+}
+.terrain .guardian-pin .structure {
+  width: 131%;
+  left: -15%;
+  filter: drop-shadow(0 6px 4px #370c66a6) drop-shadow(0 0 12px #fff08e);
+}
+.guardian-pin .structure:before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border: 6px double #ffd464;
+  border-radius: 50%;
+  background: radial-gradient(#fffde46b, #965effaf);
+  z-index: -1;
+  box-shadow: 0 0 16px #fff6b8;
+}
+.guardian-link,
+.promotion {
+  background: linear-gradient(125deg, #17266b, #5136a2);
+  color: #ffeb94;
+  padding: 5px 16px 5px 6px;
+  gap: 10px;
+  border-radius: 24px;
+  border: 2px solid #ffdd75;
+  font: 600 19px var(--head);
+  text-align: left;
+  line-height: 1.06;
+  box-shadow: 0 5px 0 #130b5744;
+}
+.guardian-link img,
+.promotion img {
+  height: 72px;
+  width: 72px;
+  object-fit: contain;
+}
+.guardian-link small,
+.promotion small {
+  display: block;
+  color: #c7faff;
+  font-size: 15px;
+  margin-top: 5px;
+}
+.hall > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.hall button {
+  min-width: 0;
+  background: #153678;
+  border: 1px solid #abceff55;
+  border-radius: 24%;
+  padding: 2px;
+  aspect-ratio: 1;
+}
+.hall button.saved {
+  background: radial-gradient(#fff9ac, #ff991e);
+  border: 2px solid #ffeb99;
+}
+.hall button img {
+  width: 100%;
+  height: auto;
+}
+.hall button:not(.saved) img {
+  opacity: 0.64;
+  filter: saturate(0.4);
+}
+.launch .postcard {
+  overflow: hidden;
+}
+.launch .vista {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 36%, #113a89),
+    var(--vista) center/cover;
+  z-index: -1;
+}
+.cinematic .vista {
+  animation: pan-in 5s ease-out both;
+}
+.cinematic .postcard {
+  height: clamp(140px, 29svh, 260px);
+}
+.cinematic .postcard:before,
+.spell .halo {
+  content: '';
+  position: absolute;
+  aspect-ratio: 1;
+  width: 114%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    #fff2a583 0deg,
+    transparent 10deg,
+    transparent 18deg
+  );
+  mask-image: radial-gradient(#000 12%, transparent 67%);
+  animation: rays 26s linear infinite;
+  z-index: -1;
+}
+.cinematic .postcard > img {
+  height: 80%;
+  bottom: 14%;
+  animation:
+    arrival 0.68s ease-out both,
+    flight 4s 0.68s infinite ease-in-out;
+}
+.cinematic .postcard > b {
+  position: absolute;
+  bottom: 2%;
+  font: 600 17px var(--head);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 6px 18px;
+  color: #fff4ad;
+  background: linear-gradient(#4333a9, #211262);
+  border-radius: 20px;
+  border: 2px solid #ffdf6c;
+}
+.launch p strong {
+  display: block;
+  color: #ffeb94;
+  font: 600 21px var(--head);
+  margin-bottom: 3px;
+}
+@keyframes pan-in {
+  from {
+    scale: 1.3;
+    translate: -3% 5%;
+  }
+  to {
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes arrival {
+  from {
+    opacity: 0;
+    translate: 0 24%;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}
+.spell {
+  --released: 0;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  background: radial-gradient(
+    closest-side,
+    var(--tone),
+    #301682c2 79%,
+    transparent
+  );
+  border-radius: 50%;
+}
+.postcard .spell {
+  height: 68%;
+  width: auto;
+  margin-bottom: 8%;
+  animation: arrival 0.7s ease-out;
+}
+.spell .halo {
+  inset: -13%;
+  width: 126%;
+}
+.spell > img {
+  position: relative;
+  display: block;
+  bottom: auto;
+  height: auto;
+  width: 94%;
+  filter: drop-shadow(0 4px 5px #140c5d9e)
+    saturate(calc(0.65 + var(--released) * 0.65));
+  animation: flight 3.7s ease-in-out infinite;
+}
+.spell .ward {
+  position: absolute;
+  inset: 0;
+  animation: ward-spin var(--orbit) linear infinite var(--spin);
+}
+@keyframes ward-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.spell i {
+  position: absolute;
+  inset: 0;
+  rotate: var(--r);
+  transition:
+    opacity 0.38s,
+    scale 0.38s;
+  filter: hue-rotate(var(--hue)) drop-shadow(0 2px 3px #300760a6)
+    drop-shadow(0 0 4px #b67aff);
+}
+.spell i b {
+  content: '';
+  position: absolute;
+  top: -9%;
+  left: 41%;
+  width: 18%;
+  height: 29%;
+  clip-path: polygon(50% 0, 100% 36%, 80% 82%, 50% 100%, 10% 75%, 0 32%);
+  background: conic-gradient(
+    from 0deg at 46% 36%,
+    #853fff 0 24%,
+    #401193 25% 43%,
+    #8e61fa 44% 51%,
+    #5923e7 52% 75%,
+    #debaff 76% 91%,
+    #fff 92%
+  );
+  animation: gem-glow 1.7s ease-in-out infinite alternate;
+}
+@keyframes gem-glow {
+  to {
+    filter: brightness(1.45);
+  }
+}
+.spell i.broken {
+  opacity: 0;
+  scale: 1.48;
+}
+.chart .waterfall {
+  display: none;
+}
+.spell.rescued {
+  background: radial-gradient(closest-side, #ffe679, transparent);
+}
+.game .objective {
+  background: linear-gradient(#28327d, #102258);
+  box-shadow: 0 2px 6px #0f114455;
+  color: #fff9c1;
+  font: 600 clamp(13px, 1.7svh, 17px) var(--head);
+  border: 1.5px solid #ffd768;
+  border-radius: 30px;
+  padding: 6px 11px;
+  white-space: nowrap;
+  margin-top: 5px;
+  z-index: 1;
+}
+.game .objective.won {
+  background: #09665c;
+  color: #fff;
+}
+.game .nursery {
+  grid-template-columns: 100%;
+}
+.game .segments .star-zone {
+  outline: 2px solid #ffdc4f;
+  box-shadow: 0 0 8px #ffe1a0;
+}
+.game .segments .star-zone:after {
+  content: '★';
+  color: #ffe477;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-size: 12px;
+  text-shadow: 0 0 3px #804509;
+}
+.game .segments .star-zone {
+  position: relative;
+}
+.live-view ~ .game .objective {
+  justify-self: end;
+  font-size: 12px;
+}
+@media (min-width: 860px) and (min-height: 650px) {
+  .boss-round:not(.live-view ~ *) .nursery {
+    top: 39%;
+    right: 0;
+    --size: min(21vw, 26svh, 206px);
+  }
+  .boss-round:not(.live-view ~ *) .model {
+    translate: -9% 0;
+  }
+}
+@media (max-height: 610px) {
+  .game .objective {
+    font-size: 11px;
+    padding: 3px 6px;
+    margin: 0;
+  }
+  .live-view ~ .game .objective {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .hall > div {
+    gap: 4px;
+  }
+  .promotion,
+  .guardian-link {
+    font-size: 17px;
+  }
+  .promotion small,
+  .guardian-link small {
+    font-size: 13px;
+  }
+  .launch p strong {
+    font-size: 18px;
+  }
+  .launch .postcard {
+    max-height: 24svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skies *,
+  .waterfall,
+  .spell .halo {
+    display: none;
+  }
+  .spell .ward,
+  .spell i,
+  .spell i b,
+  .spell img,
+  .cinematic .postcard > img,
+  .cinematic .vista,
+  .cinematic .postcard:before {
+    animation: none;
+    transition: none;
+  }
+}
+.finish .wallet {
+  font-size: clamp(14px, 4vw, 18px);
+  padding: 5px 10px;
+  gap: 5px;
+  text-align: center;
+  text-wrap: balance;
+}
+@media (max-height: 700px) and (max-width: 790px) {
+  .show-finish .finish {
+    gap: 4px;
+  }
+  .finish .promotion img {
+    height: 46px;
+    width: 46px;
+  }
+  .finish .promotion {
+    font-size: 16px;
+    line-height: 1;
+  }
+  .finish .promotion small {
+    margin-top: 1px;
+    font-size: 12px;
+  }
+  .finish .wallet {
+    font-size: 14px;
+    padding-block: 3px;
+  }
+  .finish .wallet img {
+    height: 21px;
+    width: 21px;
+  }
+  .finish .link {
+    margin-top: 3px;
+  }
+  .finish:has(.promotion):not(.picking) .pick {
+    font-size: 16px;
+  }
+  .finish:has(.promotion):not(.picking) .chests {
+    margin-top: 8px;
+  }
+  .finish:has(.promotion) .stars span {
+    max-width: 32px;
+  }
+  .finish:has(.promotion) .finish-links {
+    gap: 3px;
+  }
+  .finish:has(.promotion) .finish-links .link {
+    font-size: 14px;
+    padding: 2px 5px;
+  }
+}
+@media (max-width: 740px) and (min-height: 730px) {
+  .game.boss-round:not(.live-view ~ *) .nursery {
+    --size: min(16svh, 145px);
+  }
+}
+#passport,
+#import-link {
+  width: 100%;
+  height: 44px;
+  color: #163073;
+  padding: 10px 14px;
+  text-overflow: ellipsis;
+  border-radius: 14px;
+  font-size: 16px;
+  border: 2px solid #bce4ff;
+  background: #f6ffff;
+  direction: ltr;
+}
+@media (max-height: 650px) and (max-width: 790px) {
+  .finish:has(.promotion):not(.picking) h1 {
+    display: none;
+  }
+  .finish:has(.promotion):not(.picking) .chest {
+    max-width: 68px;
+  }
+  .finish:has(.promotion):not(.picking) .chests {
+    margin-top: 15px;
+  }
+}
+@media (max-width: 790px) {
+  .map-port:not(.chart) .town:not(.here) .poi:not(:focus-visible) .caption {
+    display: none;
+  }
+}

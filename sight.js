@@ -79,7 +79,7 @@ export function sight(view) {
         : null,
     }
     frame.angle = angle
-    frame.side = brushSide(angle, brush.poses)
+    frame.side = brushSide(angle, brush.poses, brush.tolerances)
     frame.moving = follow(pose, time)
     beam.hidden = false
     beam.style.left = 100 * (1 - found.x / w) + '%'

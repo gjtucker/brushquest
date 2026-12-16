@@ -148,8 +148,8 @@ export function locateBrush(data, w, h, mouth, size, model, hand = null) {
       hand && Math.abs((hand.x - mouth.x) * v - (hand.y - mouth.y) * u) / size
     const handWeight =
       hand && grip > 0.2 && grip < 1.35 ? Math.max(-0.06, 0.09 - 0.5 * off) : 0
-    for (let j = -3; j <= 3; j++) {
-      const shift = j * size * 0.029
+    for (let j = -4; j <= 4; j++) {
+      const shift = j * size * 0.03
       const x0 = mouth.x - v * shift,
         y0 = mouth.y + u * shift
       for (const scale of [0.92, 1.55]) {
@@ -158,7 +158,7 @@ export function locateBrush(data, w, h, mouth, size, model, hand = null) {
           early = 0,
           late = 0
         for (let i = 0; i < 15; i++) {
-          const t = (0.064 + i * 0.026) * size
+          const t = (0.078 + i * 0.03) * size
           const x = x0 + u * t,
             y = y0 + v * t
           const band = i < 5 ? 0 : i < 10 ? 1 : 2
@@ -181,14 +181,14 @@ export function locateBrush(data, w, h, mouth, size, model, hand = null) {
             4 *
             (Math.round(x + v * distance) + w * Math.round(y - u * distance))
           const contrast = Math.min(delta(data, k, l), delta(data, k, r))
-          if (contrast < 31) continue
+          if (contrast < 26) continue
           let error = 255
           for (let b = 0; b < 3; b++) {
             const c = sections[b].rgb
             const red = data[k] - c[0],
               green = data[k + 1] - c[1],
               blue = data[k + 2] - c[2]
-            const light = Math.max(-50, Math.min(50, (red + green + blue) / 3))
+            const light = Math.max(-80, Math.min(64, (red + green + blue) / 3))
             error = Math.min(
               error,
               Math.max(
@@ -196,15 +196,15 @@ export function locateBrush(data, w, h, mouth, size, model, hand = null) {
                 Math.abs(green - light),
                 Math.abs(blue - light),
               ) +
-                Math.abs(light) * 0.36 +
+                Math.abs(light) * 0.24 +
                 Math.abs(b - band) * 4,
             )
           }
-          if (error > 51) continue
+          if (error > 48) continue
           hits++
           if (i < 6) early++
           if (i >= 7) late++
-          sum += Math.min(1, contrast / 86) * (0.98 - error / 84)
+          sum += Math.min(1, contrast / 78) * (1 - error / 94)
         }
         if (hits < 6 || early < 2 || late < 1) continue
         const score = sum / 15 + handWeight - Math.abs(j) * 0.014
@@ -220,24 +220,55 @@ export function locateBrush(data, w, h, mouth, size, model, hand = null) {
     ...scores.filter((_, i) => angleError(-42 + 4 * i, best.angle) > 30),
   )
   if (rival > best.score * 0.83) return null
-  return best
+  // Average neighboring directions in the same peak. The estimate moves
+  // smoothly between grid angles, without blending in a competing handle.
+  let sum = 0,
+    weight = 0
+  scores.forEach((score, i) => {
+    const a = -42 + i * 4
+    if (Math.abs(a - best.angle) > 20) return
+    const influence = Math.max(0, score - best.score * 0.56) ** 2
+    sum += a * influence
+    weight += influence
+  })
+  const angle = sum / weight
+  const u = Math.cos(angle * radians),
+    v = Math.sin(angle * radians)
+  return {
+    ...best,
+    angle,
+    u,
+    v,
+    x: mouth.x - v * best.shift * size,
+    y: mouth.y + u * best.shift * size,
+  }
+}
+// A calibrated pose needs a tight cluster. Exclude brief transients as the
+// brush settles and use the spread to limit how far we extrapolate a side.
+export function fitPose(samples) {
+  if (samples.length < 8) return null
+  const pivot = samples[0].angle
+  const angles = samples.map(
+    (s) => pivot + ((s.angle - pivot + 540) % 360) - 180,
+  )
+  if (angles.some((a) => !Number.isFinite(a))) return null
+  const angle = median(angles)
+  const errors = angles.map((a) => angleError(a, angle))
+  if (errors.filter((d) => d < 14).length < samples.length * 0.78) return null
+  const spread = median(errors)
+  if (spread > 7) return null
+  return { angle, tolerance: Math.min(28, 16 + spread * 2) }
 }
 export function stablePose(samples) {
-  if (samples.length < 8) return null
-  const angle = median(samples.map((p) => p.angle))
-  if (
-    samples.filter((p) => angleError(p.angle, angle) < 14).length <
-    samples.length * 0.78
-  )
-    return null
-  return angle
+  return fitPose(samples)?.angle ?? null
 }
-export function brushSide(angle, poses) {
+export function brushSide(angle, poses, limits) {
   if (!Array.isArray(poses) || poses.length !== 3) return null
   const ranked = poses
     .map((a, i) => ({ i, error: angleError(angle, a) }))
     .sort((a, b) => a.error - b.error)
-  return ranked[0].error <= 28 && ranked[1].error - ranked[0].error >= 12
+  const limit = Math.min(28, limits?.[ranked[0].i] ?? 28)
+  return ranked[0].error <= limit && ranked[1].error - ranked[0].error >= 12
     ? ranked[0].i
     : null
 }

@@ -1,3 +1,4 @@
+import { exportLink } from './passport.js'
 import { upgrade } from './journey.js'
 import {
   dayKey,
@@ -63,7 +64,7 @@ export function summary(child, now = new Date()) {
   })
   return week
 }
-export function family(data, popup, save, route) {
+export function family(data, popup, save, route, offerSave) {
   const $ = (s) => document.querySelector('dialog ' + s)
   function picker() {
     popup(
@@ -85,7 +86,7 @@ export function family(data, popup, save, route) {
     )
     $('.parents').onclick = gate
   }
-  function gate() {
+  function gate(onOpen) {
     const a = 2 + Math.floor(Math.random() * 8),
       b = 2 + Math.floor(Math.random() * 8)
     popup(
@@ -103,6 +104,7 @@ export function family(data, popup, save, route) {
         $('input').select()
         return
       }
+      if (typeof onOpen === 'function') return onOpen()
       if (location.hash === '#progress')
         document.querySelector('dialog').addEventListener(
           'close',
@@ -170,7 +172,7 @@ export function family(data, popup, save, route) {
       'Parent dashboard',
       `<div class="profiles">${data.children.map((p, k) => `<button class="secondary" aria-pressed="${i === k}">${safe(p.name)}</button>`).join('')}<button class="secondary add">+ Add child</button></div>
     <h3>${safe(child.name)} · ${streak(child)} day streak</h3>
-    <div class="profiles"><button class="secondary rename">Edit name</button><button class="secondary fix">Edit streak</button></div>
+    <div class="profiles"><button class="secondary rename">Edit name</button><button class="secondary fix">Edit streak</button></div><div class="profiles"><button class="secondary share">Progress link</button><button class="secondary import-save">Paste link</button></div>
     <label>Time per zone<select id="duration">${[20, 25, 30].map((n) => `<option value="${n}" ${n === duration(child) ? 'selected' : ''}>${n}s · ${clock(n * 6)} total</option>`).join('')}</select></label>
     <p>${week[6].count} of 2 sessions today · ${week.reduce((n, d) => n + d.missed, 0)} missed in the previous six days</p>
     <div class="week">${week.map(({ d, count, missed }) => `<div>${d.toLocaleDateString('en', { weekday: 'short' })}<b class="${missed ? 'short' : ''}">${missed === null ? '–' : count + '/2'}</b></div>`).join('')}</div>
@@ -237,6 +239,24 @@ export function family(data, popup, save, route) {
     document
       .querySelectorAll('.profiles button[aria-pressed]')
       .forEach((btn, k) => (btn.onclick = () => dashboard(k)))
+    $('.import-save').onclick = () => {
+      clearReport()
+      popup(
+        'Paste progress link',
+        `<form><p>Add a separate player from another device.</p><input id="import-link" aria-label="Paste progress link" type="text" maxlength="2048" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="cta">Check link</button><button type="button" class="link">Back</button></form>`,
+      )
+      $('#import-link').focus()
+      $('form').onsubmit = (e) => {
+        e.preventDefault()
+        const code = $('#import-link').value.trim().split('#save=').at(-1)
+        offerSave(code, true)
+      }
+      $('.link').onclick = () => dashboard(i)
+    }
+    $('.share').onclick = () => {
+      clearReport()
+      exportLink(child, popup, () => dashboard(i))
+    }
     $('.fix').onclick = () => corrections(i)
     $('#duration').onchange = (e) => {
       child.seconds = Number(e.target.value)

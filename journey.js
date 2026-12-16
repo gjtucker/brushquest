@@ -576,14 +576,14 @@ function upgradeFirstRoutes(p) {
 }
 export function completed(p) {
   return new Set(
-    p.history
-      .map((h) => h.stage)
-      .filter((n) => {
+    [...(p.carriedStops || []), ...p.history.map((h) => h.stage)].filter(
+      (n) => {
         const loc = locationOf(n)
         if (!loc) return false
         const w = worldFor(loc.id, p)
         return loc.chapter < w.islands.length && w.pins.includes(n % stops)
-      }),
+      },
+    ),
   )
 }
 export function worldProgress(done, w) {
@@ -669,13 +669,25 @@ export function buy(p, it) {
 // Three chests wait at the end of a round and all are equally lucky: the
 // prize is drawn and saved here, and whichever chest the player taps holds
 // it. The pile of coins is small, middling or large.
-export function treasure(p, world, first, finale, rand = Math.random) {
+export function treasure(
+  p,
+  world,
+  first,
+  finale,
+  rand = Math.random,
+  rescue = false,
+) {
   const themed = masks[world.mask]
   const tier = Math.floor(rand() * 3)
   const coins =
     [2, 5, 9][tier] + Math.floor(rand() * [3, 3, 4][tier]) + (finale ? 10 : 0)
   let gift = null
-  if (first && p.owned.length === 0 && !owns(p, themed)) gift = themed
+  if (rescue) {
+    gift =
+      worldGear(world.id)
+        .reverse()
+        .find((it) => !owns(p, it)) ?? null
+  } else if (first && p.owned.length === 0 && !owns(p, themed)) gift = themed
   else if (rand() < 0.09) {
     const local = worldGear(world.id).filter((m) => !owns(p, m))
     const available = local.length ? local : masks.filter((m) => !owns(p, m))

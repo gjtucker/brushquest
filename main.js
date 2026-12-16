@@ -1,3 +1,15 @@
+import {
+  adventure,
+  awardQuest,
+  companionText,
+  creature,
+  forms,
+  growth,
+  spell,
+  updateQuest,
+  guardianName,
+} from './legends.js'
+import { unpack, starsOf } from './passport.js'
 import { trainer } from './calibration.js'
 import {
   award,
@@ -21,6 +33,7 @@ import './setup.css'
 import './adventure.css'
 import './scan.css'
 import './explore.css'
+import './legends.css'
 import { photoBooth } from './photo.js'
 import { countdown } from './readiness.js'
 import { soundtrack } from './sound.js'
@@ -48,6 +61,7 @@ import {
   gearArt,
   trip,
   journeyLength,
+  worldFor,
   worldProgress,
   nextWorld,
   progressOf,
@@ -133,7 +147,7 @@ function save() {
 migrate(data)
 save()
 const child = () => data.children[data.active]
-const { picker, gate } = family(data, popup, save, route)
+const { picker, gate } = family(data, popup, save, route, offerSave)
 // Free play borrows the reef.
 const freeWorld = 5
 let disposeGuide
@@ -229,9 +243,12 @@ const friends = [
   ...companions,
 ]
 const costs = [1, 6, 12, 24, 42, 60]
-const total = () => child().history.reduce((n, h) => n + h.stars, 0)
+const total = () => starsOf(child())
+function form(id) {
+  return growth(worldFor(id, child()), completed(child()))
+}
 const friendPath = (i) =>
-  i < 6 ? './friend' + i + '.webp' : './art/baby' + (i - 6) + '.webp'
+  i < 6 ? './friend' + i + '.webp' : creature(i - 6, form(i - 6))
 const wallet = () =>
   `<span class="wallet">${art('drop', 10)} ${child().coins} coins</span>`
 function shop() {
@@ -355,7 +372,7 @@ function rewards(tab = 'brush', collection = 'mine') {
     $('.grid').innerHTML = friends
       .map(
         (name, i) =>
-          `<button class="card ${!friendOpen(i, count) ? 'locked' : ''}">${friendImg(i)}<strong>${name}</strong><small>${!friendOpen(i, count) ? icon(Lock, 15) + ' ' + (i < 6 ? costs[i] + ' stars' : worlds[i - 6].name) : child().costume === i ? 'Equipped' : 'Unlocked'}</small></button>`,
+          `<button class="card ${!friendOpen(i, count) ? 'locked' : ''}">${friendImg(i)}<strong>${name}</strong><small>${!friendOpen(i, count) ? icon(Lock, 15) + ' ' + (i < 6 ? costs[i] + ' stars' : worlds[i - 6].name) : child().costume === i ? 'Equipped' : i >= 6 ? forms[form(i - 6)] : 'Unlocked'}</small></button>`,
       )
       .join('')
     document.querySelectorAll('.card').forEach(
@@ -364,8 +381,8 @@ function rewards(tab = 'brush', collection = 'mine') {
           const unlocked = friendOpen(i, count),
             on = child().costume === i
           popup(
-            friends[i],
-            `<div class="prize ${unlocked ? '' : 'locked'}">${friendImg(i)}</div><p>${i >= 6 ? (unlocked ? 'Take ' + friends[i] + ' along on your next adventure!' : 'Finish the first stop in ' + worlds[i - 6].name + ' to hatch ' + friends[i] + '.') : unlocked ? ['Brush in little circles!', 'Remember the inside surfaces.', 'Brush twice every day!', 'Use gentle pressure.', 'Give your chewing surfaces a turn!', 'Spit out the toothpaste after brushing.'][i] : 'Earn ' + (costs[i] - count) + ' more stars to meet ' + friends[i] + '.'}</p>${unlocked ? '<button class="cta">' + (on ? 'Travel with Finn' : 'Equip friend') + '</button>' : '<a href="#brush" class="cta">My journey</a>'}`,
+            friends[i] + (i >= 6 ? ' · ' + forms[form(i - 6)] : ''),
+            `<div class="prize ${unlocked ? '' : 'locked'}">${friendImg(i)}</div><p>${i >= 6 ? companionText(worldFor(i - 6, child()), completed(child())) : unlocked ? ['Brush in little circles!', 'Remember the inside surfaces.', 'Brush twice every day!', 'Use gentle pressure.', 'Give your chewing surfaces a turn!', 'Spit out the toothpaste after brushing.'][i] : 'Earn ' + (costs[i] - count) + ' more stars to meet ' + friends[i] + '.'}</p>${unlocked ? '<button class="cta">' + (on ? 'Travel with Finn' : 'Equip friend') + '</button>' : '<a href="#brush" class="cta">My journey</a>'}`,
           )
           if (unlocked)
             $('dialog .cta').onclick = () => {
@@ -426,6 +443,8 @@ function progress() {
     badges = achievements(p),
     length = journeyLength(p),
     n = progressOf(p)
+  const done = completed(p)
+  const rescued = worlds.filter((w) => growth(worldFor(w.id, p), done) === 3)
   const day = (offset) => {
     const d = new Date()
     d.setDate(d.getDate() - offset)
@@ -440,6 +459,8 @@ function progress() {
       return `<div>${i === 6 ? 'Today' : d.toLocaleDateString('en', { weekday: 'short' })}<b>${count ? icon(Check, 18) : ''}</b><b>${count > 1 ? icon(Check, 18) : ''}</b></div>`
     }).join('')}</div></article>
     <article class="log"><h3>My journey</h3><p>${n} of ${length} stops complete</p><progress max="${length}" value="${n}"></progress><a href="#brush" class="secondary">Explore the map ${icon(ChevronRight, 18)}</a></article>
+    <article class="hall"><h3>Guardians · ${rescued.length}/${worlds.length}</h3><p>Break the spell at the last island’s chest in each world.</p>
+    <div>${worlds.map((w) => `<button data-guardian="${w.id}" class="${rescued.includes(w) ? 'saved' : ''}" aria-label="${guardianName(w.id)} · ${w.name}"><img loading="lazy" src="${creature(w.id, 3)}" alt=""></button>`).join('')}</div></article>
     <article class="badges"><h3>Achievements · ${badges.filter((a) => a.earned).length}/${badges.length}</h3>
     ${badges.map((a, i) => `<div class="badge ${a.earned ? 'earned' : ''}" ${i >= 5 ? 'hidden' : ''}>${art('drop', a.id)}<div><strong>${a.name}</strong><small>${a.detail}</small></div>${a.earned ? icon(Check, 22) : '<span>' + a.value + '/' + a.goal + '</span>'}</div>`).join('')}
     <button class="link" id="more">Show all achievements</button></article>
@@ -455,6 +476,24 @@ function progress() {
             .join('')
         : '<p>Finish your first brush to see it here!</p><a class="secondary" href="#brush">Let’s brush</a>'
     }</article></section>`
+  document.querySelectorAll('[data-guardian]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = Number(b.dataset.guardian),
+          w = worldFor(id, p)
+        popup(
+          guardianName(id),
+          `<div class="prize"><img src="${creature(id, 3)}" alt=""></div><p>${w.name} · ${w.islands.at(-1)}</p><p>${companionText(w, done)}</p>
+      <button class="cta">${growth(w, done) === 3 ? 'Equip guardian' : 'Visit ' + w.name}</button>`,
+        )
+        $('dialog .cta').onclick = () => {
+          if (growth(w, done) === 3) p.costume = id + 6
+          p.mapBase = baseFor(id, p.routes?.[id] ?? 0)
+          save()
+          location.hash = '#brush'
+        }
+      }),
+  )
   $('#more').onclick = () => {
     document.querySelectorAll('.badge').forEach((b) => (b.hidden = false))
     $('#more').remove()
@@ -521,6 +560,7 @@ function home() {
     modal,
     popup,
     play: chooseMode,
+    fx: music.fx,
     demo,
     chime,
     help: function help() {
@@ -531,7 +571,8 @@ function home() {
           <li>${art('ui', 0)}<div><strong>Explore the islands</strong>Drag to look around. Tap the ground to travel. Tap a landmark for a brushing quest.</div></li>
           <li>${art('ui', 3)}<div><strong>Follow the brush</strong>Choose Dotted brush, scan an ordinary brush with My brush, or use Timed. Brush gently for ${clock(6 * duration(child()))}.</div></li>
           <li>${chestArt(id)}<div><strong>Collect treasure</strong>Brush to collect up to ${most} ${worlds[id].item}. Then pick a chest!</div></li>
-          <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Find three sparkling treasures around the world. Visit your friend for the reward!</div></li>
+          <li><img src="${creature(id, 3)}" alt=""><div><strong>Free the guardian</strong>Clear three different stops to grow wings. Find the guardian at the last island’s chest and brush all six zones to break the spell!</div></li>
+    <li>${art('baby', id)}<div><strong>Meet ${companions[id]}</strong>Find three sparkling treasures around the world. Visit your friend for the reward!</div></li>
         </ol><button class="secondary" id="watch-demo">${icon(Play, 18)} Watch 30-second demo</button>
         <button class="cta">Got it!</button>`,
       )
@@ -572,17 +613,32 @@ function chooseMode(stage) {
   const id = mission?.world.id ?? freeWorld
   const replay = mission && completed(child()).has(mission.stage)
   const fresh = mission && !mission.chapter && !mission.stop && !replay
-  chime(490, 660)
+  const task = adventure(mission, child())
+  if (mission) mission.task = task
+  const boss = task?.boss
+  const intro = fresh || boss
+  const picture = boss
+    ? spell(id)
+    : `<img alt="${companions[id]}" src="${creature(id, form(id))}">`
+  music.fx(boss ? 'summon' : 'open', id)
+  if (intro) speak(boss ? 'rescue' : 'story' + id)
   popup(
-    mission?.title || 'Free play',
-    `<div class="postcard" style="--vista:url(${new URL(worlds[id].background, document.baseURI).href})">${art('baby', id)}${sparks(8)}</div>
+    boss ? 'Rescue ' + companions[id] : mission?.title || 'Free play',
+    `<div class="postcard" style="--tone:${tones[id]};--vista:url(${new URL(worlds[id].background, document.baseURI).href})"><div class="vista"></div>${picture}${sparks(12)}${intro ? `<b>${boss ? 'Guardian quest' : worlds[id].name}</b>` : ''}</div>
     <div class="level-meta">${mission ? mission.world.name + ' · ' + (replay ? 'Replay' : 'Ch. ' + (mission.chapter + 1)) : 'Free play'} · ${clock(6 * duration(child()))}</div>
-    <p>${mission ? (mission.finale && !replay ? 'Ten bonus coins wait at the end! ' : fresh ? 'Help ' + companions[id] + ' hatch! ' : chapters[mission.chapter][2] + ' ') : ''}Collect up to ${most} ${worlds[id].item}, then pick a treasure chest.</p>
+    <p>${task ? `<strong>${fresh ? 'Hatch ' + companions[id] : task.title}</strong> ${task.story} ${!replay ? (boss ? 'Earn 10 bonus coins!' : mission.finale ? '+3 quest coins · +10 chest coins' : '+3 bonus coins') : ''}` : 'Collect up to ' + most + ' ' + worlds[id].item + ', then pick a treasure chest.'}</p>
     <button class="cta">${icon(Video)}Use camera</button><button class="secondary">${icon(Timer)}Timer only</button>
     <small>For an ordinary toothbrush, choose My brush in camera setup. Video stays on your device.</small>`,
   )
-  modal.className = 'launch'
+  modal.className =
+    'launch' + (intro ? ' cinematic' : '') + (boss ? ' challenge' : '')
+  modal.oncancel = () => music.hush()
+  $('dialog .close').onclick = () => {
+    music.hush()
+    modal.close()
+  }
   $('dialog .cta').onclick = () => {
+    music.hush()
     modal.close()
     setup()
   }
@@ -590,6 +646,45 @@ function chooseMode(stage) {
     modal.close()
     begin(false)
   }
+}
+function offerSave(code, fromParent = false) {
+  let p
+  try {
+    p = unpack(code)
+  } catch {
+    popup(
+      'Cannot open progress',
+      '<p>This link is incomplete or uses a different version. Please copy it again. Your players are unchanged.</p>',
+    )
+    return
+  }
+  popup(
+    'Add a player?',
+    `<p>${progressOf(p)} quests · ${p.coins} coins · ${starsOf(p)} stars</p>
+   <small>Make a separate copy of this adventure. Your current players will stay here. Brushing logs and streaks start fresh.</small>
+   <button class="cta">${fromParent ? 'Add player' : 'Continue as a parent'}</button><button class="link">Cancel</button>`,
+  )
+  $('dialog .link').onclick = () => modal.close()
+  function addPlayer() {
+    const previous = data.active
+    p.name = 'Player ' + (data.children.length + 1)
+    p.started = Date.now()
+    data.active = data.children.length
+    data.children.push(p)
+    save()
+    if (!saved) {
+      data.children.pop()
+      data.active = previous
+      popup(
+        'Could not save',
+        '<p>Check device storage and reopen the link to try again.</p>',
+      )
+      return
+    }
+    history.replaceState(null, '', location.pathname + '#brush')
+    route()
+  }
+  $('dialog .cta').onclick = () => (fromParent ? addPlayer() : gate(addPlayer))
 }
 function route() {
   cleanup()
@@ -602,6 +697,11 @@ function route() {
       ? '<img src="./friend' + (data.active % 6) + '.webp" alt="">'
       : icon(Users)
   $('#player').onclick = picker
+  const incoming = location.hash.startsWith('#save=')
+    ? location.hash.slice(6)
+    : null
+  if (incoming !== null)
+    history.replaceState(null, '', location.pathname + '#brush')
   const page = pages.find((p) => '#' + p[0] === location.hash)?.[0] || 'brush'
   $('nav').innerHTML = pages
     .map(
@@ -610,6 +710,7 @@ function route() {
     )
     .join('')
   ;({ brush: home, rewards, shop, progress })[page]()
+  if (incoming !== null) offerSave(incoming)
   window.scrollTo(0, 0)
 }
 
@@ -945,6 +1046,9 @@ function begin(tracking, plain = false) {
   enter()
   session = {
     elapsed: 0,
+    task: mission?.task,
+    counts: Array(6).fill(0),
+    fresh: !!mission && !completed(child()).has(mission.stage),
     zoneMs: duration(child()) * 1000,
     last: performance.now(),
     zone: -1,
@@ -970,12 +1074,12 @@ function begin(tracking, plain = false) {
   wake()
   main.insertAdjacentHTML(
     'beforeend',
-    `<section class="game">
+    `<section class="game${session.task?.boss ? ' boss-round' : ''}">
     <div class="readout"><span>${icon(Timer)}<span id="time">${clock(6 * duration(child()))}</span></span><span id="mode">${plain ? 'My brush · Timed' : tracking ? 'Camera' : 'Timer only'}</span><span class="tally">${art('drop', session.world)}<span id="points">0 / ${most}</span></span></div>
     <div class="segments">${'<div><b></b></div>'.repeat(6)}</div>
     <div class="target"><div class="teeth" aria-hidden="true">${[0, 1, 2, 5, 4, 3].map((z) => '<div data-zone="' + z + '"><i></i><i></i><i></i></div>').join('')}</div><h2 id="zone"></h2></div><p id="tip"></p>
     <div class="scene"><div class="model"></div></div>
-    <div class="nursery">${buddy(session.world)}</div>
+    <div class="nursery">${session.task?.boss ? spell(session.world) : buddy(session.world, creature(session.world, form(session.world)))}${session.task ? '<div class="objective"></div>' : ''}</div>
     <div id="status"></div>
     <button class="secondary pause">${icon(Pause, 20)}Pause</button></section>`,
   )
@@ -1020,6 +1124,9 @@ function begin(tracking, plain = false) {
       },
     session.world % 3,
   )
+  if (session.task?.kind === 2)
+    for (const idx of session.task.special)
+      $('.segments').children[idx].classList.add('star-zone')
   $('.pause').onclick = pause
   $('.game').style.setProperty('--tone', tones[session.world])
   chime(525, 700, 840)
@@ -1079,7 +1186,7 @@ function tick() {
     dt = Math.min(500, now - s.last)
   s.last = now
   s.elapsed += dt
-  music.score(s.elapsed, s.world)
+  music.score(s.elapsed, s.world, s.task?.boss, s.zoneMs)
   const step = Math.floor(s.elapsed / s.zoneMs),
     zone = mission?.order[step] ?? step,
     within = s.elapsed % s.zoneMs
@@ -1092,7 +1199,7 @@ function tick() {
       return
     }
     s.zone = zone
-    hatch(step, s.hatching)
+    if (!s.task?.boss) hatch(step, s.hatching)
     if (step) bounce($('.target'))
     $('#zone').textContent = zones[zone]
     document.querySelectorAll('[data-zone]').forEach((el) => {
@@ -1154,6 +1261,7 @@ function tick() {
       $('.segments').children[step].classList.add('won')
     }
   }
+  updateQuest(s, step, music.fx)
   setText('#points', s.collected + ' / ' + most)
   setText(
     '#status',
@@ -1162,9 +1270,17 @@ function tick() {
       : !s.tracking
         ? cam
           ? 'Timed · Zone ' + (step + 1) + ' of 6'
-          : mission?.chapter
-            ? `${chapters[mission.chapter][0]} · ${step + 1}/6 ${chapters[mission.chapter][1]}`
-            : `Zone ${step + 1} of 6 · ${s.hatching ? ['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step] : companions[s.world] + ' is cheering you on!'}`
+          : s.task?.boss
+            ? s.gone === 6
+              ? 'Spell broken! Keep brushing gently.'
+              : 'Free ' +
+                companions[s.world] +
+                ' · Zone ' +
+                (step + 1) +
+                ' of 6'
+            : mission?.chapter
+              ? `${chapters[mission.chapter][0]} · ${step + 1}/6 ${chapters[mission.chapter][1]}`
+              : `Zone ${step + 1} of 6 · ${s.hatching ? ['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step] : companions[s.world] + ' is cheering you on!'}`
         : !cam.visible
           ? 'Keep brushing! Show Finn the dots if you can'
           : !cam.moving
@@ -1190,7 +1306,17 @@ function finish() {
     finale = advanced && m.finale
   // The prize is settled and saved now. Choosing a chest only reveals it,
   // so leaving this screen early loses nothing.
-  const { coins, gift } = treasure(p, worlds[world], first, finale)
+  const { coins, gift, friend, bonus, surprise } = m
+    ? awardQuest(p, m, before, session.counts)
+    : treasure(p, worlds[world], false, false)
+  const rescued = advanced && session.task?.boss
+  const extras = [
+    bonus && 'Quest +3',
+    surprise && 'Hidden coin +1',
+    friend && 'Friend +' + friend,
+    finale && 'Chest +10',
+  ].filter(Boolean)
+
   p.history.push({
     date: Date.now(),
     stars,
@@ -1209,6 +1335,8 @@ function finish() {
   })
   const chapterBase = m ? baseFor(world, m.chapter) : null
   const after = completed(p)
+  const winged =
+    advanced && growth(m.world, before) < 2 && growth(m.world, after) === 2
   const cleared = advanced && worldProgress(after, m.world) === m.world.size
   const next = cleared && nextWorld(after, world, p)
   const sideRoute =
@@ -1248,12 +1376,13 @@ function finish() {
   window.scrollTo(0, 0)
   main.innerHTML = `<section class="page finish">
    ${sparks(18)}
-   <h1>${finale ? 'Chest opened!' : 'Well done!'}</h1>
+   <h1>${rescued ? 'Spell broken!' : winged ? 'New wings!' : finale ? 'Chest opened!' : 'Well done!'}</h1>
+   ${rescued || winged ? `<button class="promotion"><img src="${creature(world, rescued ? 3 : 2)}" alt=""><span>${rescued ? guardianName(world) : companions[world] + ' grew wings!'}<small>${rescued ? 'Equip for +2 coins on new quests' : '+1 coin on new quests here'}</small></span></button>` : ''}
    <div class="stars" role="img" aria-label="${collected} of ${most}">${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i};--fill:${Math.max(0, Math.min(1, collected / perZone - i))}"><img src="./prop5.webp" alt=""><img src="./prop5.webp" alt=""></span>`).join('')}</div>
    <p>${clock(6 * seconds)} · ${collected} of ${most} ${worlds[world].item}</p>
    <h2 class="pick">Pick a treasure chest!</h2>
    <div class="chests">${chestColors.map((color, i) => `<button class="chest" style="--i:${i}" aria-label="${color} chest">${chestArt(i)}${chestArt(i, true)}<span class="haul"></span></button>`).join('')}</div>
-   <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${finale ? ' · includes 10 bonus' : ''} ${icon(ChevronRight, 18)}</a>
+   <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${extras.length ? ' · ' + extras.join(' · ') : ''} ${icon(ChevronRight, 18)}</a>
    ${gift ? '<button class="secondary equip">Equip ' + gift.name + '</button>' : ''}
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
    <a class="achievement" href="#progress">${message}</a>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
@@ -1273,9 +1402,18 @@ function finish() {
        '',
      )}${newChapter && sideRoute ? '<button class="link" id="other-path">Explore other path</button>' : ''}<a class="link" href="#rewards">My gear</a></div></section>`
   burst(innerWidth / 2, innerHeight * 0.3, 54, true)
-  speak(finale ? 'win' : 'done')
+  music.fx(rescued ? 'victory' : 'reward', world)
+  speak(rescued ? 'rescued' : winged ? 'evolved' : finale ? 'win' : 'done')
+  if ($('.promotion'))
+    $('.promotion').onclick = () => {
+      p.costume = world + 6
+      save()
+      $('.promotion small').textContent = 'Equipped ✓'
+      music.fx('bonus', world)
+    }
   const page = $('.finish')
   page.classList.add('picking')
+  const revealedAt = performance.now()
   const boxes = [...document.querySelectorAll('.chest')]
   const show = (box, { coins, gift }) =>
     (box.querySelector('.haul').innerHTML =
@@ -1300,7 +1438,15 @@ function finish() {
         }
         box.classList.add('open', 'chosen')
         show(box, { coins, gift })
-        chime(523, 659, 784, 1046)
+        music.fx('reward', world)
+        if (
+          surprise &&
+          !gift &&
+          !rescued &&
+          !winged &&
+          performance.now() - revealedAt > 4200
+        )
+          speak('trail')
         burst(...center(box), gift ? 40 : 24, true)
       }),
   )
