@@ -11,6 +11,12 @@
   background: #053385;
   --header: 108px;
 }
+/* Keep scrolling and taps in the installed app, without double-tap zoom. */
+html.lock-page-zoom,
+html.lock-page-zoom body,
+html.lock-page-zoom :is(header, main, dialog) {
+  touch-action: manipulation;
+}
 * {
   box-sizing: border-box;
 }

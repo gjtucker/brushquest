@@ -1,3 +1,4 @@
+import { pageZoom } from './page-zoom.js'
 import {
   adventure,
   awardQuest,
@@ -147,6 +148,7 @@ function save() {
   }
 }
 migrate(data)
+const zoom = pageZoom(data)
 save()
 const child = () => data.children[data.active]
 const { picker, gate } = family(data, popup, save, route, offerSave)
@@ -198,6 +200,7 @@ function settings() {
     <label>Spoken guidance<input type="checkbox" ${data.voice ? 'checked' : ''}></label>
     <button class="secondary" id="sample">${icon(Volume2, 18)} Hear the coach</button>
     <label>Adventure music<input id="music" type="checkbox" ${data.music !== false ? 'checked' : ''}></label>
+    ${zoom.installed() ? `<label>Allow page zoom<input type="checkbox" id="allow-page-zoom" ${data.allowPageZoom ? 'checked' : ''}></label>` : ''}
     <h3>Privacy</h3><p>Video stays in this tab. My brush saves colors, widths and optional grip angles on this device. A photo is saved only when you choose Download photo. Brushing history and rewards stay on this device.</p>
     <button class="secondary parents">${icon(Users, 19)} Parent dashboard</button>
     <button class="link" id="lab">Tracking lab</button>`,
@@ -230,6 +233,12 @@ function settings() {
   }
   $('#music').onchange = (e) => {
     data.music = e.target.checked
+    save()
+  }
+  const pageZoomToggle = $('#allow-page-zoom')
+  if (pageZoomToggle) pageZoomToggle.onchange = (event) => {
+    data.allowPageZoom = event.target.checked
+    zoom.apply()
     save()
   }
   $('.parents').onclick = gate
