@@ -17,6 +17,10 @@ export function camera(view) {
   mask.className = 'hat'
   mask.hidden = true
   mask.alt = ''
+  const grin = document.createElement('img')
+  grin.className = 'hat crystal-grin'
+  grin.hidden = true
+  grin.alt = ''
   let worn,
     timed = false
   // Live video and saved photos share the same eye-relative placement.
@@ -47,6 +51,16 @@ export function camera(view) {
           : width
       layers.push({ img: mask, x: f.center, y: f.eyes, width, height, anchor })
     }
+    if (grin.hasAttribute('src')) {
+      const width = Math.min(0.24, f.width * 0.54)
+      const side = f.center > 0.55 ? -1 : 1
+      layers.push({
+        img: grin,
+        x: Math.max(width / 2, Math.min(1 - width / 2, f.center + side * f.width * 0.79)),
+        y: Math.min(0.88, f.eyes + f.width * aspect * 0.43),
+        width, height: width * 0.62, anchor: 0.5,
+      })
+    }
     return layers
   }
   function position(f, aspect) {
@@ -64,7 +78,7 @@ export function camera(view) {
         'translate(-50%,-' + anchor * 100 + '%) rotate(' + f.angle + 'rad)'
     }
   }
-  view.append(hat, mask)
+  view.append(hat, mask, grin)
   let tracker
   let face,
     model,
@@ -188,6 +202,7 @@ export function camera(view) {
     if (time - seen > 450) face = null
     mask.hidden = !face || !mask.hasAttribute('src')
     hat.hidden = !face || !hat.hasAttribute('src')
+    grin.hidden = !face || !grin.hasAttribute('src')
     tracker?.read(ctx, w, h, time - seen < 240 ? face : null, time)
     if (timed) return
     if (pos) capSeen = time
@@ -262,6 +277,12 @@ export function camera(view) {
       worn = item
       if (item) mask.src = wearSrc(item)
       else mask.removeAttribute('src')
+      if (face) position(face, canvas.width / canvas.height)
+    },
+    grin(src) {
+      if (src) grin.src = src
+      else grin.removeAttribute('src')
+      grin.hidden = !src || !face
       if (face) position(face, canvas.width / canvas.height)
     },
     costume(src) {

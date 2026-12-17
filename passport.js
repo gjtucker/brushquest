@@ -6,6 +6,8 @@ import {
   accessible,
   brushes,
   masks,
+  dragonBrush,
+  crystalTeeth,
 } from './journey.js'
 
 // Frozen v1 bit layout. The only inputs are game counters, inventory and
@@ -33,7 +35,11 @@ function crc(bytes) {
 export const starsOf = (p) =>
   (p.carriedStars ?? 0) + p.history.reduce((s, h) => s + h.stars, 0)
 export function pack(p) {
-  const bytes = [1]
+  const hasDragon = p.owned.includes('brush' + dragonBrush.id)
+  const hasCrystal = p.owned.includes('teeth' + crystalTeeth.id)
+  // V2 only when needed: append three bits and keep reading every V1 link.
+  const version = hasDragon || hasCrystal ? 2 : 1
+  const bytes = [version]
   let bit = 8
   function put(n, width) {
     if (!Number.isInteger(n) || n < 0 || n >= 2 ** width) invalid()
@@ -43,7 +49,7 @@ export function pack(p) {
   put(p.coins, 32)
   put(starsOf(p), 32)
   put(p.mask ?? 255, 8)
-  put(p.brush ?? 0, 5)
+  put(p.brush === dragonBrush.id && !hasDragon ? 0 : (p.brush ?? 0), 5)
   put(p.costume == null ? 31 : p.costume + 1, 5)
   put(locationOf(p.mapBase)?.id ?? 0, 5)
   put(p.lastStop ?? 65535, 16)
@@ -60,6 +66,11 @@ export function pack(p) {
   for (const it of choices) put(+p.owned.includes(it.type + it.id), 1)
   const done = completed(p)
   for (const n of slots) put(+done.has(n), 1)
+  if (version === 2) {
+    put(+hasDragon, 1)
+    put(+hasCrystal, 1)
+    put(+(hasCrystal && p.teeth === crystalTeeth.id), 1)
+  }
   // Run-length encode empty bytes so a new adventure fits in a short message.
   const small = []
   for (let i = 0; i < bytes.length;) {
@@ -86,7 +97,8 @@ export function unpack(code) {
   )
   const lo = encoded.pop(),
     hi = encoded.pop()
-  if (crc(encoded) !== ((hi << 8) | lo) || encoded[0] !== 1) invalid()
+  const version = encoded[0]
+  if (crc(encoded) !== ((hi << 8) | lo) || ![1, 2].includes(version)) invalid()
   const bytes = []
   for (let i = 0; i < encoded.length; i++) {
     if (encoded[i]) bytes.push(encoded[i])
@@ -123,7 +135,7 @@ export function unpack(code) {
     last = get(16)
   if (
     (mask >= 181 && mask !== 255) ||
-    brush >= 20 ||
+    brush >= (version === 2 ? 21 : 20) ||
     (pal > 24 && pal !== 31) ||
     world >= 18
   )
@@ -145,6 +157,13 @@ export function unpack(code) {
   p.mapBase = baseFor(world, p.routes[world])
   for (const it of choices) if (get(1)) p.owned.push(it.type + it.id)
   p.carriedStops = slots.filter(() => get(1))
+  if (version === 2) {
+    const dragon = get(1), crystal = get(1), equipped = get(1)
+    if ((brush === dragonBrush.id && !dragon) || (equipped && !crystal)) invalid()
+    if (dragon) p.owned.push('brush' + dragonBrush.id)
+    if (crystal) p.owned.push('teeth' + crystalTeeth.id)
+    if (equipped) p.teeth = crystalTeeth.id
+  }
   if (Math.ceil(bit / 8) !== bytes.length) invalid()
   const done = completed(p)
   if (done.size !== p.carriedStops.length) invalid()

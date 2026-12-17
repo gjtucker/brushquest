@@ -35,7 +35,7 @@ Open **Progress → Parent dashboard**, solve the multiplication question, selec
 
 The link contains a snapshot of earned stops, map positions, unlocks, hunt flags, coins, star total, earned badges and equipped items. Names, dates, current streak, individual session records, offline adjustments, replay counts, brush scans and camera data stay on the original device. Habits start fresh on the copy. Neither copy updates the other. Anyone with the link can read or duplicate this progress. URLs can persist in chat or browser history. Keep the link with people you trust.
 
-The browser omits the fragment after `#` when requesting the page from GitHub Pages. The app clears that fragment from the active address before displaying the confirmation. Version 1 in `passport.js` uses bit fields, run lengths for zero bytes and a checksum to catch copying errors. There is no encryption or authentication of scores. The decoder accepts only bounded fields and creates a separate player after confirmation.
+The browser omits the fragment after `#` when requesting the page from GitHub Pages. The app clears that fragment from the active address before displaying the confirmation. The versioned format in `passport.js` uses bit fields, run lengths for zero bytes and a checksum to catch copying errors. There is no encryption or authentication of scores. The decoder accepts only bounded fields and creates a separate player after confirmation.
 
 ## Rewards and photos
 
@@ -44,6 +44,10 @@ The browser omits the fragment after `#` when requesting the page from GitHub Pa
 - Choose **Gear → AR gear** to see your collection or browse by world. **Try on with camera** previews gear without spending coins or saving a picture. Each player can equip one wearable at a time alongside a companion and a brush for the 3D guide. There are 20 brushes, 181 wearables including the free Starlight mask, 18 hatchlings and six sea friends. Progress shows 17 achievements, including streaks and exploration milestones.
 - After a session, choose **Take a victory photo** to open the camera. Hold up your brush, choose an owned wearable and press Take photo. A three-second countdown precedes the shot. Your equipped brush also appears as a sticker. Retake, download a local PNG or close to discard. Face effects need a visible face and the local detector.
 - Existing saves keep sessions, gear, coins and unlocked routes. Worlds where a player finished a map quest before this update keep their original seven islands and six stops per island, plus any new islands beyond seven. Unstarted worlds use the new progression. The journey total reflects each player’s maps.
+
+## Fantasy gear
+
+Find Dragonfire Brush (10 coins) and Crystal Teeth (15 coins) on the Fantasy gear shelf in the shop. Dragonfire sends sparks at a little slime as a zone fills; it does not change scoring, brushing motion, or timing. Crystal Teeth change the look of the 3D guide without changing tooth positions. Open Gear → Teeth after equipping them to turn on the optional face-tracked grin beside the face; no extra tracking model is needed. The grin preference stays on the device. New progress links preserve the gear and also open existing version 1 links.
 
 ## Parent controls
 

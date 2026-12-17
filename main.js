@@ -59,6 +59,8 @@ import {
   worldGear,
   gear,
   gearArt,
+  dragonBrush,
+  crystalTeeth,
   trip,
   journeyLength,
   worldFor,
@@ -262,13 +264,16 @@ function shop() {
   const select = $('.shop select')
   function render() {
     const w = worlds[+select.value]
-    const items = [...worldGear(w.id), brushes[w.brush]]
+    const items = [dragonBrush, crystalTeeth, ...worldGear(w.id), brushes[w.brush]]
     $('.shop .wallet').outerHTML = wallet()
     $('.stock').innerHTML =
-      `<div class="shelf-head" style="background-image:linear-gradient(transparent,#081b59ab),url(${w.background})">${art('baby', w.id)}<h2>${w.name}</h2></div><div class="stock-grid">${items.map((it) => `<button class="card">${gearArt(it)}<strong>${it.name}</strong><small>${owns(p, it) ? (p[it.type] === it.id ? 'Equipped' : 'Owned') : art('drop', 10) + it.price}</small></button>`).join('')}</div>`
+      `<h2>Fantasy gear</h2><div class="stock-grid fantasy-stock">${items.slice(0, 2).map(card).join('')}</div><div class="shelf-head" style="background-image:linear-gradient(transparent,#081b59ab),url(${w.background})">${art('baby', w.id)}<h2>${w.name}</h2></div><div class="stock-grid">${items.slice(2).map(card).join('')}</div>`
     document
       .querySelectorAll('.stock .card')
       .forEach((b, i) => (b.onclick = () => itemDialog(items[i], render)))
+  }
+  function card(it) {
+    return `<button class="card">${gearArt(it)}<strong>${it.name}</strong><small>${owns(p, it) ? (p[it.type] === it.id ? 'Equipped' : 'Owned') : art('drop', 10) + it.price}</small></button>`
   }
   select.onchange = render
   render()
@@ -283,7 +288,8 @@ function fittingRoom(it) {
   label.textContent = 'Starting camera…'
   const mirror = camera(preview)
   mirror.timed = true
-  mirror.wear(it)
+  if (it.type === 'teeth') mirror.grin(it.art)
+  else mirror.wear(it)
   let timer
   function close() {
     clearInterval(timer)
@@ -320,15 +326,19 @@ function itemDialog(it, refresh) {
   const p = child(),
     owned = owns(p, it),
     worn = p[it.type] === it.id || gear(p, it.type) === it
-  const label = it.type === 'brush' ? 'brush' : 'gear'
-  const hint = owned
-    ? label === 'brush'
-      ? 'Use this brush in your 3D guide.'
-      : 'Wear it in the camera and your victory photos.'
-    : `${worlds[it.world].name} · ${it.price} coins`
+  const label = it.type === 'brush' ? 'brush' : it.type === 'teeth' ? 'teeth' : 'gear'
+  const hint = it.type === 'teeth'
+    ? 'Give the 3D guide crystal teeth. Optionally show a tiny grin beside your face in camera mode.'
+    : it.dragon
+      ? 'Send sparks at slimes as you brush. No tapping or aiming.'
+      : owned
+        ? label === 'brush'
+          ? 'Use this brush in your 3D guide.'
+          : 'Wear it in the camera and your victory photos.'
+        : `${worlds[it.world].name} · ${it.price} coins`
   popup(
     it.name,
-    `<div class="gear-preview">${gearArt(it)}</div>${it.type === 'mask' ? '<button class="secondary try-camera">Try on with camera</button>' : ''}<p>${it.kind ? it.kind + ' · ' : ''}${hint}</p>
+    `<div class="gear-preview">${gearArt(it)}</div>${it.type !== 'brush' ? '<button class="secondary try-camera">Try on with camera</button>' : ''}${it.type === 'teeth' && owned ? `<label class="crystal-ar">Show crystal grin while brushing <input id="grin-toggle" type="checkbox" ${p.crystalAR ? 'checked' : ''}></label>` : ''}<p>${it.kind ? it.kind + ' · ' : ''}${hint}</p>
  ${!owned ? wallet() : ''}
  ${
    !owned && p.coins < it.price
@@ -336,7 +346,11 @@ function itemDialog(it, refresh) {
      : `<button class="cta">${owned ? (worn ? (label === 'brush' ? 'Show in 3D' : 'Take off') : 'Equip ' + label) : 'Buy & equip'}</button>`
  }`,
   )
-  if (it.type === 'mask') $('.try-camera').onclick = () => fittingRoom(it)
+  if (it.type !== 'brush') $('.try-camera').onclick = () => fittingRoom(it)
+  if ($('#grin-toggle')) $('#grin-toggle').onchange = (event) => {
+    p.crystalAR = event.target.checked
+    save()
+  }
   const ok = $('dialog button.cta')
   if (!ok) return
   ok.onclick = () => {
@@ -360,12 +374,12 @@ function rewards(tab = 'brush', collection = 'mine') {
   const count = total()
   main.innerHTML = `<section class="page gear-page"><h1>My gear</h1>
     <a href="#shop" class="wallet-link">${wallet()} Shop ${icon(ChevronRight, 17)}</a>
-    <div class="surfaces">${['Brushes', 'AR gear', 'Friends'].map((t, i) => `<button aria-pressed="${i === ['brush', 'mask', 'friends'].indexOf(tab)}">${t}</button>`).join('')}</div>
+    <div class="surfaces">${['Brushes', 'AR gear', 'Friends', 'Teeth'].map((t, i) => `<button aria-pressed="${i === ['brush', 'mask', 'friends', 'teeth'].indexOf(tab)}">${t}</button>`).join('')}</div>
     <div class="grid"></div><button class="secondary levels">Free play</button></section>`
   document
     .querySelectorAll('.surfaces button')
     .forEach(
-      (el, i) => (el.onclick = () => rewards(['brush', 'mask', 'friends'][i])),
+      (el, i) => (el.onclick = () => rewards(['brush', 'mask', 'friends', 'teeth'][i])),
     )
   $('.levels').onclick = () => chooseMode(null)
   if (tab === 'friends') {
@@ -411,7 +425,7 @@ function rewards(tab = 'brush', collection = 'mine') {
     select.onchange()
     return
   }
-  cards([...brushes])
+  cards(tab === 'teeth' ? [crystalTeeth] : [...brushes])
   function cards(items) {
     items.sort(
       (a, b) =>
@@ -540,6 +554,7 @@ function demo() {
   }
   refresh()
   $('.model').skin = gear(child(), 'brush')
+  $('.model').teeth = gear(child(), 'teeth')
   const stop = guide($('.model'), () => ({
     zone,
     surface,
@@ -790,6 +805,7 @@ async function setup() {
     function dress() {
       const mask = gear(child(), 'mask')
       cam.wear(mask)
+      cam.grin(child().crystalAR ? gear(child(), 'teeth')?.art : null)
       cam.costume(
         child().costume === -1
           ? ''
@@ -1112,6 +1128,7 @@ function begin(tracking, plain = false) {
     framing.onclick = () => setFit(!frame.classList.contains('fit'))
   }
   $('.model').skin = gear(child(), 'brush')
+  $('.model').teeth = gear(child(), 'teeth')
   disposeGuide = guide(
     $('.model'),
     () =>
@@ -1127,7 +1144,7 @@ function begin(tracking, plain = false) {
         playing: true,
         active: session.moving,
         paused: session.paused,
-        score: session.fraction,
+        score: session.lastZone === session.zone ? session.fraction : 0,
       },
     session.world % 3,
   )

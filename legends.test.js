@@ -110,7 +110,7 @@ test('a compact link restores all stops, equipped gear, badges and progress with
   for (const original of [false, true]) {
     const p = player()
     if (original) p.originalMaps = worlds.map((w) => w.id)
-    const owned = [...brushes, ...masks].map((it) => it.type + it.id)
+    const owned = [...brushes.slice(0, 20), ...masks].map((it) => it.type + it.id)
     Object.assign(p, {
       owned,
       coins: 100001,

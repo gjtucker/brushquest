@@ -105,7 +105,11 @@ export function mount(host, read, level = 0, onRender) {
     powerPreference: 'low-power',
   })
   renderer.setPixelRatio(Math.min(1.75, devicePixelRatio))
+  const dragon = !!host.skin?.dragon
+  const crystal = !!host.teeth
   renderer.domElement.setAttribute('aria-label', '3D brushing demonstration')
+  if (dragon) renderer.domElement.dataset.brush = 'dragonfire'
+  if (crystal) renderer.domElement.dataset.teeth = 'crystal'
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 3, -3, 0.1, 50)
   camera.position.z = 18
@@ -123,6 +127,8 @@ export function mount(host, read, level = 0, onRender) {
     teeth = [],
     geos = arch.map((_, i) => crown(i))
   const gum = plastic(0xf66c85)
+  const facet = crystal ? new T.OctahedronGeometry(0.22) : null
+  const facetMat = crystal ? new T.MeshStandardMaterial({ color: 0x81f8ff, roughness: 0.23, emissive: 0x214b81, flatShading: true }) : null
   for (const sign of [1, -1]) {
     const group = new T.Group()
     scene.add(group)
@@ -134,7 +140,7 @@ export function mount(host, read, level = 0, onRender) {
         const t = mesh(
           group,
           geos[i],
-          new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28 }),
+          new T.MeshStandardMaterial({ vertexColors: true, roughness: crystal ? 0.18 : 0.28, metalness: crystal ? 0.14 : 0 }),
           side * x,
           sign * (0.46 - h * 0.5),
           z,
@@ -144,6 +150,10 @@ export function mount(host, read, level = 0, onRender) {
         if (sign === 1) t.scale.z = -1
         const zone =
           (sign === 1 ? 0 : 5) + (i < 2 ? 1 : side === 1 ? 2 : 0) * sign
+        if (facet) {
+          const jewel = mesh(t, facet, facetMat, 0, -0.1, sign === 1 ? -0.2 : 0.2)
+          jewel.scale.set(0.62, 1.08, 0.46)
+        }
         teeth.push({ t, zone, i, side, sign, group })
         points[side === 1 ? 5 + i : 4 - i] = v(side * x, sign * 0.58, z)
       }
@@ -215,6 +225,24 @@ export function mount(host, read, level = 0, onRender) {
     }
     foam.instanceMatrix.needsUpdate = true
   }
+  const monster = new T.Group()
+  const bolt = dragon ? mesh(scene, new T.OctahedronGeometry(0.17), new T.MeshBasicMaterial({ color: 0xffd453 })) : null
+  if (dragon) {
+    const body = mesh(monster, new T.SphereGeometry(0.32, 14, 10), plastic(0x78cf56))
+    body.scale.set(1.2, 0.8, 0.7)
+    const eye = new T.SphereGeometry(0.078, 10, 8)
+    const dot = new T.SphereGeometry(0.037, 8, 6)
+    for (const side of [-1, 1]) {
+      mesh(monster, eye, plastic(0xfff7e0), side * 0.11, 0.06, 0.20)
+      mesh(monster, dot, plastic(0x30204c), side * 0.11, 0.052, 0.27)
+    }
+    mesh(monster, new T.SphereGeometry(0.055, 8, 6), plastic(0x30204c), 0, -0.09, 0.21)
+    scene.add(monster)
+    monster.visible = bolt.visible = false
+  }
+  const crystalTint = new T.Color(0x91b8ff)
+  const gooSpot = v(), sparkStart = v()
+  let slimeZone = -1, lastCharge = 0, shotAt = -Infinity
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   let previousView = '',
     changedAt = 0
@@ -246,6 +274,7 @@ export function mount(host, read, level = 0, onRender) {
     dirty = false
     prev = now
     if (state.inspecting) {
+      if (bolt) bolt.visible = monster.visible = false
       previousView = ''
       for (const o of [...jaws, ...loot, foam]) o.visible = false
       const pitch = (state.turn * Math.PI) / 180
@@ -326,7 +355,7 @@ export function mount(host, read, level = 0, onRender) {
     const targets = []
     for (const entry of teeth) {
       const { t, zone: z } = entry
-      t.material.color.copy(z === zone ? warm : enamel)
+      t.material.color.copy(z === zone ? warm : crystal ? crystalTint : enamel)
       if (state.report) {
         t.material.color.copy(state.report[z] >= 8000 ? mint : warm)
       }
@@ -376,6 +405,35 @@ export function mount(host, read, level = 0, onRender) {
     brush.scale.setScalar(0.75 + 0.25 * mix)
     lather(time, brush.position, mix > 0.65 && state.active)
     brush.position.addScaledVector(normal, 0.427 + (1 - mix) * 1.25)
+    if (bolt) {
+      const play = state.playing && Number.isFinite(score)
+      if (zone !== slimeZone) {
+        slimeZone = zone
+        lastCharge = 0
+        shotAt = -Infinity
+      }
+      const charge = Math.floor((score || 0) * 10 + 0.001)
+      if (play && charge > lastCharge) {
+        lastCharge = charge
+        shotAt = time
+        sparkStart.copy(brush.position)
+      }
+      const progress = Math.max(0, Math.min(1, (time - shotAt) / 0.33))
+      const home = list[Math.floor(list.length / 2)]
+      gooSpot.copy(home.t.position)
+      home.group.localToWorld(gooSpot)
+      gooSpot.y -= sign * 0.55
+      gooSpot.z += 0.60
+      monster.position.copy(gooSpot)
+      monster.visible = play && (charge < 10 || (!reduce && progress < 1))
+      monster.scale.setScalar((1 - 0.042 * Math.min(9, charge)) * (reduce || !state.active ? 1 : 1 + 0.05 * Math.sin(time * 5)))
+      bolt.visible = play && !reduce && progress < 1
+      if (bolt.visible) {
+        bolt.position.copy(sparkStart).lerp(gooSpot, progress)
+        bolt.position.y += Math.sin(Math.PI * progress) * 0.44
+        bolt.rotation.set(time * 4, time * 6, time * 2)
+      }
+    }
     // Include the bottom and its raised markers even at the ends of a stroke.
     const cap = brush.localToWorld(v(bottomX, 0, 0))
     const halfWidth = Math.max(3.05, Math.abs(cap.x) + 0.66)

@@ -90,6 +90,23 @@ export function toothbrush(skin, kind = 'dots') {
     const button = add(new T.SphereGeometry(1, 18, 12), grip, 1.74, 0, 0.23)
     button.scale.set(0.226, 0.115, 0.055)
   }
+  if (skin?.dragon) {
+    const scales = plastic(0x9c53dc)
+    const gold = plastic(0xffbf53)
+    const eyes = plastic(0xfff0ae)
+    const eye = add(new T.SphereGeometry(0.31, 14, 10), scales, 0.93, 0, 0.15)
+    eye.scale.set(1.48, 0.73, 0.71)
+    for (const side of [-1, 1]) {
+      const horn = add(new T.ConeGeometry(0.10, 0.32, 8), gold, 1.10, side * 0.17, 0.32)
+      horn.rotation.x = Math.PI / 2
+      const pupil = add(new T.SphereGeometry(0.061, 10, 8), eyes, 0.73, side * 0.14, 0.27)
+      pupil.scale.set(1.3, 1, 0.65)
+    }
+    for (let i = 0; i < 5; i++) {
+      const scale = add(new T.OctahedronGeometry(0.17), i % 2 ? scales : gold, 2 + i * 0.28, 0, 0.255)
+      scale.scale.set(1.16, 0.65, 0.44)
+    }
+  }
   const cylinder = new T.CylinderGeometry(0.051, 0.047, 0.39, 9)
   for (let i = -4; i <= 4; i++)
     for (let j = -1; j <= 1; j++) {

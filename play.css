@@ -884,3 +884,7 @@ body:has(.game):not(:has(.live-view)) header {
     margin-top: 5svh;
   }
 }
+
+.fantasy-stock { margin-bottom: 24px; }
+.crystal-ar { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; }
+.crystal-still { filter: drop-shadow(0 0 8px #71dfff); }

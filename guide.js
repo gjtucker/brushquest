@@ -13,9 +13,10 @@ export function guide(host, read, level = 0) {
       }
       const url =
         './guide/' +
-        ((host.skin?.id ?? 0) * 18 + state.zone * 3 + state.surface) +
+        ((host.skin?.dragon ? 6 : (host.skin?.id ?? 0)) * 18 + state.zone * 3 + state.surface) +
         '.webp'
       if (img.getAttribute('src') !== url) img.src = url
+      if (host.teeth) host.classList.add('crystal-still')
     }
     refresh()
     host.replaceChildren(img)

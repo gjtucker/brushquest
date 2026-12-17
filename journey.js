@@ -389,6 +389,15 @@ export const brushes = [
   world: id - 2,
   price: id < 2 ? 0 : 45 + (id - 2) * 10,
 }))
+export const dragonBrush = {
+  id: 20, type: 'brush', world: 4, name: 'Dragonfire Brush',
+  base: '#502877', grip: '#ffb83f', tuft: '#ff7447', dragon: true, price: 10,
+}
+export const crystalTeeth = {
+  id: 0, type: 'teeth', world: 4, name: 'Crystal Teeth', price: 15,
+  art: './crystal-teeth.svg',
+}
+brushes.push(dragonBrush)
 const eyeDistance = [
   0.413, 0.366, 0.41, 0.42, 0.385, 0.384, 0.375, 0.407, 0.393, 0.406, 0.43,
   0.43, 0.44, 0.43, 0.43, 0.43, 0.42, 0.404, 0.412,
@@ -657,7 +666,7 @@ export function nextStage(done, base, from, w = worlds[locationOf(base).id]) {
 export const owns = (p, it) =>
   !!it && (!it.price || p.owned?.includes(it.type + it.id))
 export function gear(p, type) {
-  const item = (type === 'brush' ? brushes : masks)[p[type]]
+  const item = (type === 'brush' ? brushes : type === 'teeth' ? [crystalTeeth] : masks)[p[type]]
   return owns(p, item) ? item : type === 'brush' ? brushes[0] : null
 }
 export function buy(p, it) {
@@ -700,6 +709,8 @@ export function treasure(
   return { coins, gift }
 }
 export function gearArt(item) {
+  if (item.type === 'teeth')
+    return `<img class="mask-art" src="${item.art}" alt="${item.name}">`
   if (item.type === 'mask')
     return `<img class="mask-art" data-kind="${item.kind}" src="${wearSrc(item)}" alt="${item.name}">`
   const { name, base, tuft, grip } = item
@@ -711,6 +722,7 @@ export function gearArt(item) {
  ${Array.from({ length: 7 }, (_, i) => `<rect x="${154 + i * 5}" y="-32" rx="2.3" width="5" height="23" fill="${i % 3 === 1 ? '#fff' : tuft}"/>`).join('')}
  <circle r="21" fill="${base}"/><circle r="21" fill="url(#light)"/>
  ${['#f5e94c', '#8460ff', '#24ce5b', '#4de0ff'].map((c, i) => `<circle cx="${-10 - Math.sin((i * Math.PI) / 3) * 7}" cy="${-17 + i * 11}" r="4.5" fill="${c}"/>`).join('')}
+ ${item.dragon ? '<path d="M37-14 52-40 69-19 87-34 101-13 90 10 52 11Z" fill="#a65bec" stroke="#ffce6a" stroke-width="4" stroke-linejoin="round"/><path d="M60 3 81-8 93-2 80 8Z" fill="#ffe16d"/><ellipse cx="83" cy="-9" rx="5" ry="4" fill="#fff4a9"/><path d="M84-12v6" stroke="#3f175e" stroke-width="2"/><path d="M5 2 30-12 23 0 34 3 19 15Z" fill="#ff884b"/>' : ''}
  <path stroke="white" stroke-width="3" opacity=".44" stroke-linecap="round" d="M20 -12H105M130 -5h52"/>
  </g></svg>`
 }
