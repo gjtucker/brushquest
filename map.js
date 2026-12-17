@@ -24,6 +24,8 @@ import {
   Compass,
   Flag,
   Move,
+  Timer,
+  Video,
 } from 'lucide'
 import {
   worlds,
@@ -132,6 +134,7 @@ export function mapScreen({
   modal,
   popup,
   play,
+  quickBrush,
   fx,
   demo,
   help,
@@ -287,6 +290,7 @@ export function mapScreen({
       updateLabel(c)
       $('#start').innerHTML = icon(Compass, 24) + ' Find route'
       $('#start').onclick = () => landing(c, 0)
+      $('#quest-preview').hidden = true
       move([islands[c][0] + 385, islands[c][1] + 378], true)
     }
   }
@@ -333,17 +337,32 @@ export function mapScreen({
     const target = points(c)[visitor - base]
     move([target[0] - 77, target[1] - 8], true)
     updateLabel(c)
+    // Keep the story preview for hatchlings and guardian rescues.
+    const quick =
+      n != null &&
+      done.size > 0 &&
+      n !== baseFor(current, 0) &&
+      n !== bossStage(w)
+    const preview = $('#quest-preview')
+    preview.hidden = !quick
+    preview.onclick = quick ? () => play(n) : null
     $('#start').innerHTML =
-      icon(n != null ? Play : MapIcon, 24) +
+      icon(quick ? Timer : n != null ? Play : MapIcon, 24) +
       (n != null
-        ? n === bossStage(w)
-          ? 'Rescue ' + companions[current]
-          : 'Start brushing'
+        ? quick
+          ? 'Brush now · Timer'
+          : n === bossStage(w)
+            ? 'Rescue ' + companions[current]
+            : 'Start brushing'
         : nextRegions(done, w, c).length
           ? 'Choose island'
           : 'Explore worlds')
-    $('#start').onclick = () =>
-      n != null ? play(n) : nextRegions(done, w, c).length ? regions() : atlas()
+    $('#start').onclick = () => {
+      if (quick) quickBrush(n)
+      else if (n != null) play(n)
+      else if (nextRegions(done, w, c).length) regions()
+      else atlas()
+    }
   }
   function landing(c, i) {
     const base = baseFor(current, c),
@@ -481,6 +500,7 @@ export function mapScreen({
       </div>
       <div class="sailing">
         <button id="start" class="cta"></button>
+        <button id="quest-preview" class="secondary" hidden>${icon(Video, 17)} Camera &amp; quest preview</button>
         <div class="links"><button class="link" id="show3d">${icon(Box, 19)}3D guide</button><a class="link purse" href="#shop">${art('drop', 10)}<span id="balance">${player.coins}</span> Shop</a><button class="link" id="help">${icon(CircleHelp, 19)}How to play</button></div>
       </div>
       <div class="map-hint"><span>${icon(Move, 16)} Drag to explore</span><span>${icon(Compass, 16)} Tap an island</span></div>

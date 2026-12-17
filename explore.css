@@ -481,6 +481,16 @@ body:has(.realm) main {
   padding: 0.45em 1.45em;
   gap: 0.42em;
 }
+#quest-preview[hidden] {
+  display: none;
+}
+#quest-preview:not([hidden]) {
+  display: flex;
+  margin: -8px 0 0;
+  padding: 5px 13px;
+  min-height: 36px;
+  font-size: 14px;
+}
 .sailing .links {
   display: flex;
   justify-content: center;

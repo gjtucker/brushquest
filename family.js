@@ -187,10 +187,12 @@ export function family(data, popup, save, route, offerSave) {
                 h,
               ) => `<details><summary>${new Date(h.date).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${clock(6 * duration(h))} · ${h.stars} ★</summary>
      ${
-       h.observed
+       h.mixed
+         ? '<p>Switched from camera to timer · No full-session zone measurements</p>'
+         : h.observed
          ? `<p>My brush · Timed stars</p><p>Handle found for ${Math.round(h.observed.visible / 1000)}s · Estimated motion for ${Math.round(h.observed.moving / 1000)}s</p><small>Experimental direction estimates. Tooth coverage is unknown.</small>`
          : h.motion
-           ? `<p>${h.mixed ? 'Switched to timer' : h.calibrated ? 'Position and motion' : 'Motion only'} · ${Math.round(h.motion.reduce((a, b) => a + b, 0) / (duration(h) * 60))}% of session tracked</p>
+           ? `<p>${h.calibrated ? 'Position and motion' : 'Motion only'} · ${Math.round(h.motion.reduce((a, b) => a + b, 0) / (duration(h) * 60))}% of session tracked</p>
      <div class="model report-model"></div><p>Mint shows at least 8 seconds of activity. Gold shows less.</p>
      ${labels.map((z, j) => `<div class="report"><span>${z}</span><meter min="0" max="${duration(h) * 1000}" value="${h.motion[j]}"></meter>${(h.motion[j] / 1000).toFixed(1)}s</div>`).join('')}
      <p>Under 8s of activity during the prompt · ${labels.filter((_, j) => h.motion[j] < 8000).join(', ') || 'None'}</p>`

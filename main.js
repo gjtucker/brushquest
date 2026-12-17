@@ -560,6 +560,10 @@ function home() {
     modal,
     popup,
     play: chooseMode,
+    quickBrush: (stage) => {
+      prepareQuest(stage)
+      begin(false)
+    },
     fx: music.fx,
     demo,
     chime,
@@ -608,13 +612,16 @@ function home() {
     },
   })
 }
-function chooseMode(stage) {
+function prepareQuest(stage) {
   mission = stage === null ? null : trip(stage, child())
+  if (mission) mission.task = adventure(mission, child())
+}
+function chooseMode(stage) {
+  prepareQuest(stage)
   const id = mission?.world.id ?? freeWorld
   const replay = mission && completed(child()).has(mission.stage)
   const fresh = mission && !mission.chapter && !mission.stop && !replay
-  const task = adventure(mission, child())
-  if (mission) mission.task = task
+  const task = mission?.task
   const boss = task?.boss
   const intro = fresh || boss
   const picture = boss
@@ -1161,6 +1168,7 @@ function pause() {
       cam = null
       s.tracking = false
       s.plain = false
+      s.mixed = true
       $('.live-view').remove()
       $('.framing').remove()
       $('#mode').textContent = 'Timer only'
@@ -1327,7 +1335,7 @@ function finish() {
     observed: session.observed ?? undefined,
     mirroredTimer: session.mirroredTimer,
     motion: session.motion,
-    mixed: session.motion && !session.tracking,
+    mixed: !!session.mixed,
     calibrated: anchors.length === 3,
     collected,
     of: most,
