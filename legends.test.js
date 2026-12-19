@@ -110,7 +110,9 @@ test('a compact link restores all stops, equipped gear, badges and progress with
   for (const original of [false, true]) {
     const p = player()
     if (original) p.originalMaps = worlds.map((w) => w.id)
-    const owned = [...brushes.slice(0, 20), ...masks].map((it) => it.type + it.id)
+    const owned = [...brushes.slice(0, 20), ...masks].map(
+      (it) => it.type + it.id,
+    )
     Object.assign(p, {
       owned,
       coins: 100001,
@@ -210,4 +212,16 @@ test('the light follows local time', () => {
     'sunset',
     'night',
   ])
+})
+test('a treasure stop opens with six zones, pays once, and keeps the collection bonus', () => {
+  const p = player()
+  const m = trip(5, p)
+  const task = adventure(m, p)
+  assert.equal(task.cache, true)
+  const counts = Array(6).fill(7)
+  const win = awardQuest(p, m, new Set(), counts, () => 0)
+  assert.equal(win.bonus, 3)
+  assert.equal(win.coins, 15)
+  p.history.push({ stage: 5 })
+  assert.equal(awardQuest(p, m, completed(p), counts, () => 0).coins, 2)
 })

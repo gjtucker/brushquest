@@ -37,8 +37,16 @@ test('small scrubbing strokes count as moving', () => {
 })
 test('a stray detection across the room is ignored', () => {
   const track = brushTrack()
-  run(track, 2, () => [{ x: 150, y: 90, r: 2 }, { x: 130, y: 100 }])
-  const s = track.update(2000, { x: 300, y: 20, r: 2 }, { x: 130, y: 100 }, unit)
+  run(track, 2, () => [
+    { x: 150, y: 90, r: 2 },
+    { x: 130, y: 100 },
+  ])
+  const s = track.update(
+    2000,
+    { x: 300, y: 20, r: 2 },
+    { x: 130, y: 100 },
+    unit,
+  )
   assert.ok(Math.abs(s.position.x - 150) < 3)
   assert.ok(!s.moving)
 })
@@ -57,4 +65,19 @@ test('the track ends when nothing is seen', () => {
   const track = brushTrack()
   run(track, 1, () => [{ x: 150, y: 90, r: 2 }, null])
   assert.equal(run(track, 1, () => [null, null], 1000).position, null)
+})
+test('switching between cap and hand keeps small strokes without inventing motion', () => {
+  for (const stroke of [0, 5]) {
+    const track = brushTrack()
+    const state = run(track, 3, (t) => {
+      const x = stroke * Math.sin(t * 14)
+      return [
+        Math.round((t * 1000) / 66) % 3 === 0
+          ? { x: 120 + x, y: 100, r: 3 }
+          : null,
+        { x: 95 + x, y: 108 },
+      ]
+    })
+    assert.equal(state.moving, !!stroke)
+  }
 })

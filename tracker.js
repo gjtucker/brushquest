@@ -22,26 +22,33 @@ export function markerDetector(w, h) {
     // its neighbours, then rescale the channels so the brightest surfaces
     // (walls, teeth, eye whites) come out neutral and well exposed.
     histogram.fill(0)
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let r = 0,
-          g = 0,
-          b = 0,
-          count = 0
-        for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++)
-          for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) {
-            const j = 4 * (v * w + u)
-            r += pixels[j]
-            g += pixels[j + 1]
-            b += pixels[j + 2]
-            count++
-          }
-        const i = y * w + x
-        red[i] = r / count
-        green[i] = g / count
-        blue[i] = b / count
-        histogram[(red[i] * 77 + green[i] * 150 + blue[i] * 29) >> 8]++
+    // Separable box blur. The queue can hold the horizontal sums until
+    // the component search needs it, so no new per-frame buffers.
+    for (let c = 0; c < 3; c++) {
+      const channel = c === 0 ? red : c === 1 ? green : blue
+      for (let row = 0; row < n; row += w) {
+        for (let i = row; i < row + w; i++) {
+          const k = i * 4 + c
+          queue[i] =
+            pixels[k] +
+            (i > row ? pixels[k - 4] : 0) +
+            (i < row + w - 1 ? pixels[k + 4] : 0)
+        }
       }
+      for (let row = 0; row < n; row += w) {
+        const rows = row === 0 || row === n - w ? 2 : 3
+        for (let i = row; i < row + w; i++) {
+          const columns = i === row || i === row + w - 1 ? 2 : 3
+          channel[i] =
+            (queue[i] +
+              (row ? queue[i - w] : 0) +
+              (row < n - w ? queue[i + w] : 0)) /
+            (rows * columns)
+        }
+      }
+    }
+    for (let i = 0; i < n; i++)
+      histogram[(red[i] * 77 + green[i] * 150 + blue[i] * 29) >> 8]++
     let level = 255
     for (let seen = 0; level > 40 && seen < n * 0.06; level--)
       seen += histogram[level]
@@ -62,18 +69,20 @@ export function markerDetector(w, h) {
     }
     let kr = 1,
       kb = 1
-    const kg = 1
+    const kg = Math.max(1, Math.min(2.25, 152 / level))
     if (votes > n * 0.01) {
       // Only ever cool a warm picture, and limit the correction so a
-      // coloured wall is not mistaken for a lamp. Brightening as well made
-      // dark lips read as a red cap.
+      // coloured wall is not mistaken for a lamp.
       kr = Math.max(0.62, Math.min(1, g / r))
       kb = Math.max(1, Math.min(1.9, g / b))
     }
+    kr *= kg
+    kb *= kg
     // Smoothing costs the smallest dots their colour, so use it only as far
     // as the picture is actually grainy.
     let grain = 0
-    for (let i = 0; i < n; i += 3) grain += Math.abs(pixels[4 * i + 1] - green[i])
+    for (let i = 0; i < n; i += 3)
+      grain += Math.abs(pixels[4 * i + 1] - green[i])
     const smooth = Math.max(0, Math.min(1, ((3 * grain) / n - 2.5) / 4)),
       sharp = 1 - smooth
     for (let i = 0; i < n; i++)
@@ -125,6 +134,7 @@ export function markerDetector(w, h) {
       dots.push({ x: x / size, y: y / size, c, radius })
     }
     // Require different colors sitting on a field of red. Bound pairing work.
+    let colors = 0
     let best = null,
       score = 0
     const candidates = dots.sort((a, b) => b.radius - a.radius).slice(0, 90)
@@ -134,6 +144,7 @@ export function markerDetector(w, h) {
         const r = Math.max(a.radius, b.radius),
           dist = Math.hypot(a.x - b.x, a.y - b.y)
         if (
+          r < 1.25 ||
           dist < 1.6 * r ||
           dist > 7 * r ||
           Math.min(a.radius, b.radius) < r * 0.38
@@ -158,12 +169,51 @@ export function markerDetector(w, h) {
         const s = red * r * Math.min(cluster.length, 6)
         if (s > score) {
           score = s
+          colors = new Set(cluster.map((p) => p.c)).size
           best = {
             x: cluster.reduce((v, p) => v + p.x, 0) / cluster.length,
             y: cluster.reduce((v, p) => v + p.y, 0) / cluster.length,
             r,
           }
         }
+      }
+    }
+    // The visible dots often sit along just one edge as the handle rotates.
+    // Recenter on the surrounding red shell, staying local to the dot cluster.
+    if (best) {
+      const { x, y, r } = best
+      const reach = 4.5 * r
+      let sx = 0,
+        sy = 0,
+        n = 0,
+        redness = 0
+      for (
+        let j = Math.max(0, Math.floor(y - reach));
+        j <= Math.min(h - 1, y + reach);
+        j++
+      )
+        for (
+          let i = Math.max(0, Math.floor(x - reach));
+          i <= Math.min(w - 1, x + reach);
+          i++
+        ) {
+          if (
+            map[j * w + i] !== 1 ||
+            (i - x) ** 2 + (j - y) ** 2 > reach * reach
+          )
+            continue
+          const k = 4 * (j * w + i)
+          redness +=
+            1 - Math.max(pixels[k + 1], pixels[k + 2]) / Math.max(1, pixels[k])
+          sx += i
+          sy += j
+          n++
+        }
+      // Reject low-saturation skin, lips and clothing exposed by the gain.
+      if (redness < n * 0.5 || (colors < 3 && redness < n * 0.62)) return null
+      if (n) {
+        best.x = sx / n
+        best.y = sy / n
       }
     }
     return best

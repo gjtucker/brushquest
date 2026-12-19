@@ -25,6 +25,7 @@ Each session visits all six zones. Collect up to 60 treasures in a session, ten 
 Each world has its own short narrated opening, ambient effects, music and guardian. Local time selects dawn, day, sunset or night without using location. The map shows effects such as a waterfall in Sky Islands, drifting petals in Bloom Valley and fish in Coral Kingdom. Reduced motion turns off the moving scenery. The camera view keeps the encounter to the side so the player can still see the brush and their face.
 
 - Complete the first quest in a world to hatch a friend. Three different completed stops in that world grant wings and one extra coin on new quests there.
+- Treasure stops show a chest and six gems. Each completed zone lights one gem, even if the camera loses the brush. The first clear adds ten coins. Collecting 40 items on that first clear adds three more. Replays keep the gem sequence.
 - Tap the island name to locate the guardian. The last island’s chest is a rescue encounter, reachable without clearing every branch. Each zone releases a crystal. Finish the regular six-zone round to break the spell and earn an unowned wearable from that world if any remain. A friend whose final chest was cleared in an older save already has its guardian form.
 - See all 18 guardians in **Progress**. Equip one here or in **Gear → Friends** for two extra coins on new quests in any world. This replaces the winged bonus. Equipped forms also appear on the map and in the camera.
 - A stop's ID and number of local plays determine a collection target, a set of zones to fill or two marked star zones. Goals rotate on replays. On a new stop, completing the optional goal earns three coins. Collecting eight items in a surprise zone adds one more. All bonuses are awarded on completion, with no extra brushing time.
@@ -39,7 +40,7 @@ The browser omits the fragment after `#` when requesting the page from GitHub Pa
 
 ## Rewards and photos
 
-- Every completed session ends with a choice of three chests. The chosen chest holds a small (2–4), middling (5–7) or large (9–12) pile of coins. The other two stay closed and fade away, so the child never sees a prize they missed. Finishing an island for the first time adds 10. The prize is saved before the pick, so leaving the screen loses nothing. These are in-game coins only.
+- Every completed session ends with a choice of three chests. The chosen chest holds a small (2–4), middling (5–7) or large (9–12) pile of coins. Only the selected chest opens. Its coins arc into a counter and any new wearable rises from the chest. Tap to skip the reveal, or wait for the results. Reduced motion shows the open chest and prize immediately. The other two stay closed and fade away. Finishing an island for the first time adds 10. The prize is saved before the pick, so leaving the screen loses nothing. These are in-game coins only.
 - A new adventurer gets a themed mask on their first starting island. Other chests, aside from the first guardian rescue in a world, have a 9% chance of also holding a new wearable while any remain. Surprise gear comes from the current world first. Each world’s shop carries a brush and ten wearables, including five hats, a mask, goggles, headphones, face paint and an aura. Two brushes and the Starlight mask are free.
 - Choose **Gear → AR gear** to see your collection or browse by world. **Try on with camera** previews gear without spending coins or saving a picture. Each player can equip one wearable at a time alongside a companion and a brush for the 3D guide. There are 20 brushes, 181 wearables including the free Starlight mask, 18 hatchlings and six sea friends. Progress shows 17 achievements, including streaks and exploration milestones.
 - After a session, choose **Take a victory photo** to open the camera. Hold up your brush, choose an owned wearable and press Take photo. A three-second countdown precedes the shot. Your equipped brush also appears as a sticker. Retake, download a local PNG or close to discard. Face effects need a visible face and the local detector.
@@ -100,7 +101,7 @@ When opened as a home-screen app, BrushQuest keeps the page at its normal size. 
 
 ## Hands-free camera setup
 
-Select an island and choose **Use camera**. Center your face in the oval and hold the brush near your mouth. The outline turns mint when your eyes and face size are in range. With **Dotted brush**, the app also waits for the red bottom cap. Hold both in view for about half a second. A 3–2–1 countdown starts the lesson. Losing the required detections, opening a dialog, calibrating, or hiding the tab interrupts the countdown. The manual **Start now** button remains available when the cap is visible, including if the face model fails to load. Use the auto-start switch to keep the setup open. This preference is saved locally.
+Select an island and choose **Use camera**. Center your face in the oval and hold the brush near your mouth. The outline turns mint when your eyes and face size are in range. With **Dotted brush**, the app also waits for the red bottom cap. Hold both in view for about half a second. A 3–2–1 countdown starts the lesson. During the countdown a brief loss of tracking pauses the clock for up to 350 ms. Starting requires fresh readings. Longer gaps, opening a dialog, calibrating or hiding the tab reset the countdown. If the oval stays dark and tracking struggles, try a light in front of the player. The manual **Start now** button remains available when the cap is visible, including if the face model fails to load. Use the auto-start switch to keep the setup open. This preference is saved locally.
 
 **Timed** keeps the live mirror, headwear and guidance. It starts after face alignment alone and awards timed stars. **Use timer only** turns the camera off. Neither mode measures brush motion. The dotted mode estimates motion from the cap location and optionally checks which side you hold the handle toward. A single image of a shaft does not uniquely specify depth or rotation around its long axis. Neither the tracker nor the simulator can tell which teeth the bristles actually touch.
 
@@ -153,7 +154,7 @@ Results include abstentions as misses. These still-frame tests isolate the optic
 
 ### Updated ordinary-brush benchmark
 
-[Frame-level results](benchmarks/handle-direction.csv) compare the tracker at `c8ddf5d` with the current version on identical 320 × 240 synthetic images and detected mouth coordinates. The updated search covers a wider range of mouth offsets, samples farther down the handle, accounts for changes in light and averages nearby directions around a single strong match. Seeds 42, 207 and 701 were used for tuning. Each held-out seed below used 15 manual brushes, 15 electric brushes and 15 empty scenes in the bright room. Run the tracking lab with face detection enabled and the corresponding seed to repeat the current estimator. Rendering and landmark detection vary across devices.
+[Frame-level results](benchmarks/handle-direction.csv) compare the tracker at `c8ddf5d` with `3c9f90e` on identical 320 × 240 synthetic images and detected mouth coordinates. The updated search covers a wider range of mouth offsets, samples farther down the handle, accounts for changes in light and averages nearby directions around a single strong match. Seeds 42, 207 and 701 were used for tuning. Each held-out seed below used 15 manual brushes, 15 electric brushes and 15 empty scenes in the bright room. Run the tracking lab with face detection enabled and the corresponding seed to repeat the current estimator. Rendering and landmark detection vary across devices.
 
 | Held-out seed | Previous within 15° | Updated within 15° | Previous false detections | Updated false detections |
 | --- | ---: | ---: | ---: | ---: |
@@ -164,6 +165,23 @@ Results include abstentions as misses. These still-frame tests isolate the optic
 | Total | 82/120 | 89/120 | 1/60 | 1/60 |
 
 Missing estimates count as misses. Of the 31 remaining ordinary-brush cases in the updated run, eight were outside 15° and 23 had no estimate. This checks a projected handle angle on simulated frames. Real-world accuracy, bristle orientation, contact and cleaning quality remain unverified.
+
+### Dim-room tracking checks
+
+The face detector favors the person inside the oval. If the first pass misses the center, it tries again on a magnified, contrast-adjusted crop. This leaves the mirror and photos unchanged. The marker detector adjusts for illumination and centers the ring on the red shell around the dots. Cap and hand motion are filtered separately. Ordinary brush fitting compensates for warm light in noisy images.
+
+[Frame-level comparison](benchmarks/room-tracking.csv) uses the same 320 × 240 pixels for the previous version (`675e5a0`) and the updated pipeline. In Tracking lab, enable face detection, use the mixed brush batch and run 60 frames per seed. We used dim seeds 163, 368 and 903 plus bright seed 1351 after tuning. A face match requires the mouth estimate to be within a quarter of the simulated player's face width. Missing detections count as misses.
+
+| Dim-room test | Previous | Updated |
+| --- | ---: | ---: |
+| Mouth located on the intended player | 161/180 | 171/180 |
+| Dotted cap within one radius | 41/45 | 41/45 |
+| Mean center error on detected caps, in cap radii | 0.62 | 0.33 |
+| False cap readings on other scenes | 2/135 | 0/135 |
+| Fitted handle direction within 15° | 37/90 | 47/90 |
+| False fitted handles on empty scenes | 0/45 | 1/45 |
+
+Bright-room counts were unchanged at 59/60 face matches, 15/15 caps and 20/30 fitted handles within 15°. These simulated stills test optical estimates only. A single reading cannot complete the countdown. Actual devices, lighting, motion and occlusion may produce different results.
 
 ## Camera framing
 
@@ -183,6 +201,7 @@ Video frames and face positions stay in memory. The optional photo download is a
 
 - `npm test` tests synthetic marker frames, position matching, challenge scoring, migration and missed sessions.
 - After building, run `npm run preview -- --port 3000` and execute `node check.mjs` and `node visual.mjs` in another terminal. Set CHROME for a Chromium path other than /usr/bin/chromium, and TEST_URL for a different server. The first check exercises the static fallback, accelerated timer, hatching, reward layouts, companion selection, music preferences, simulated camera, progress and the parent gate. The second checks WebGL rendering, surface views, session layout and the parent report. Run `node wearables.mjs` for island names across zoom levels, shop art, simulated camera try-ons, purchases and the victory photo overlay. Run `node maps.mjs` for world navigation and gear checks and `node adventure.mjs` for an accelerated branching journey with parent edits, longer sessions, a simulated camera photo, downloads, shop purchases and reloads.
+- Run `node treasure.mjs` to check the six gems, actual chest animation, coin and gear amounts, skip and automatic dismissal.
 - Run `node legends.mjs` to test crystal release, pausing, rescue rewards, guardian equipment, the small-screen layout and progress imports by URL and paste.
 - Run `node calibration.mjs` for live and prerecorded synthetic brush scans, guided practice, profile persistence, motion and countdown interruption. Face landmarks are simulated in this test. Set `SEED=207` when running `node lab.mjs` for the second benchmark.
 - Run `node handsfree.mjs` to check audio decoding and playback, framing, countdown, cancellation and the ordinary-brush mirror with simulated video and face landmarks. Run `node lab.mjs` to test the actual renderer, both landmark modes, review and CSV downloads. Both scripts use the production build and the same CHROME and TEST_URL options.

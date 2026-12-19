@@ -52,3 +52,9 @@ test('rejects single dots, plain red and dots without red', () => {
   for (const config of [{ dots: 0 }, { dots: 1 }, { base: false }])
     assert.equal(detect(sample(config)), null)
 })
+test('a dim marker needs colored dots on a red shell', () => {
+  for (const size of [0.6, 1, 1.5]) {
+    assert.ok(detect(sample({ size, light: 0.28 })))
+    assert.equal(detect(sample({ size, light: 0.28, base: false })), null)
+  }
+})

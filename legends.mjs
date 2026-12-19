@@ -131,7 +131,7 @@ try {
   assert.equal(copy.plainBrush, undefined)
   assert.equal(copy.name, 'Player 2')
   await p.click('nav a[href="#rewards"]')
-  await p.click('.surfaces button:last-child')
+  await p.click('.surfaces button:has-text("Friends")')
   await p.click('.card:has-text("Ember")')
   await shot('friend')
   await p.click('dialog .close')

@@ -350,7 +350,9 @@ export function mapScreen({
       icon(quick ? Timer : n != null ? Play : MapIcon, 24) +
       (n != null
         ? quick
-          ? 'Brush now · Timer'
+          ? n === base + 5
+            ? 'Treasure · Timer'
+            : 'Brush now · Timer'
           : n === bossStage(w)
             ? 'Rescue ' + companions[current]
             : 'Start brushing'
@@ -422,7 +424,7 @@ export function mapScreen({
                   : art('place', w.landmarks[(i + c) % 3])
         return `<button class="poi ${boss ? 'guardian-pin' : ''} stop${i} ${i === 5 ? 'treasure' : ''} ${cleared ? 'cleared' : open ? 'choice' : 'future'}" style="${xy([x, y])}" data-stage="${n}" data-stop="${i}" aria-label="${titles[c]} · ${title}, ${cleared ? 'replay' : open ? 'available' : 'locked'}">
      <span class="structure">${scene}</span><span class="seal">${cleared ? icon(Check, 22) : open ? icon(Flag, 20) : icon(Lock, 18)}</span>
-     <span class="caption">${boss ? (cleared ? 'Guardian' : 'Rescue') : i === 5 ? 'Treasure' : title.split(' · ')[0]}</span></button>`
+     <span class="caption">${boss ? (cleared ? 'Guardian' : 'Rescue') : i === 5 ? (open && !cleared ? 'Treasure +10' : 'Treasure') : title.split(' · ')[0]}</span></button>`
       })
       .join('')
   }

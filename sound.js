@@ -139,6 +139,16 @@ export function soundtrack(prefs) {
     if (!init()) return
     const t = ctx.currentTime + 0.01,
       key = roots[world]
+    if (event === 'unlock') {
+      // Two clicks of the lock, a rising sweep and a chord as the lid opens.
+      for (const dt of [0, 0.24]) glide(output, t + dt, 490, 105, 0.1, 0.09)
+      glide(output, t + 0.31, 160, 1080, 0.08, 0.36)
+      for (const n of [0, 4, 7, 12])
+        voice(output, t + 0.65, frequency(key + n), 0.06, 1.1, 'triangle')
+      for (const [i, n] of [12, 16, 19, 24, 28, 31, 36].entries())
+        voice(output, t + 0.68 + i * 0.106, frequency(key + n), 0.075, 0.59)
+      return
+    }
     const notes = {
       break: [0, 7, 12],
       bonus: [7, 14, 19],

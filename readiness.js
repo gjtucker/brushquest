@@ -14,17 +14,55 @@ export function framing(face, aspect) {
   if (face.width > width * 1.17) return 'Move back a little'
   return ''
 }
-// A lost face or brush, background tab, modal or stalled camera must
-// not turn into a completed countdown on the next tick.
+// Meter the face area only. Bright tiles at the edge of a dim bathroom
+// should not prevent a light hint. Ignore isolated highlights and noise.
+export function lowLight(pixels, w, h) {
+  let dark = 0,
+    samples = 0
+  for (let y = Math.floor(h * 0.24); y < h * 0.64; y += 6)
+    for (let x = Math.floor(w * 0.32); x < w * 0.68; x += 6) {
+      const k = (w * y + x) * 4
+      if (pixels[k] + 2 * pixels[k + 1] + pixels[k + 2] < 4 * 64) dark++
+      samples++
+    }
+  return samples > 0 && dark > samples * 0.78
+}
+
+// Only a detector dropout can pause a running countdown. A modal, hidden
+// page, mode switch or stalled clock always discards it. Never launch while
+// paused, or on the first sample back from a gap.
 export function countdown() {
-  let since = null,
-    last = null
-  return (time, ready) => {
-    if (!ready || time - last > 450) since = null
+  let elapsed = 0,
+    last = null,
+    seen = null,
+    paused = false
+  return (time, ready, allowGap = false) => {
+    const dt = last == null ? 0 : time - last
     last = time
-    if (!ready) return null
-    since ??= time
-    const elapsed = time - since - 450
-    return elapsed < 0 ? null : Math.max(0, 3 - Math.floor(elapsed / 1000))
+    if (
+      dt > 450 ||
+      dt < 0 ||
+      (!ready && !allowGap) ||
+      (paused && time - seen > 350)
+    ) {
+      elapsed = 0
+      seen = null
+      paused = false
+    }
+    if (!ready) {
+      if (!allowGap || elapsed < 450 || time - seen > 350) {
+        elapsed = 0
+        seen = null
+        return null
+      }
+      paused = true
+    } else {
+      if (seen != null && !paused) elapsed += dt
+      paused = false
+      seen = time
+    }
+    return elapsed < 450
+      ? null
+      : Math.max(0, 3 - Math.floor((elapsed - 450) / 1000))
   }
 }

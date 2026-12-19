@@ -35,6 +35,7 @@ import './adventure.css'
 import './scan.css'
 import './explore.css'
 import './legends.css'
+import { reveal } from './treasure.js'
 import { photoBooth } from './photo.js'
 import { countdown } from './readiness.js'
 import { soundtrack } from './sound.js'
@@ -647,17 +648,21 @@ function chooseMode(stage) {
   const fresh = mission && !mission.chapter && !mission.stop && !replay
   const task = mission?.task
   const boss = task?.boss
-  const intro = fresh || boss
+  const cache = task?.cache
+  const intro = fresh || boss || cache
   const picture = boss
     ? spell(id)
-    : `<img alt="${companions[id]}" src="${creature(id, form(id))}">`
+    : cache
+      ? chestArt(id)
+      : `<img alt="${companions[id]}" src="${creature(id, form(id))}">`
   music.fx(boss ? 'summon' : 'open', id)
-  if (intro) speak(boss ? 'rescue' : 'story' + id)
+  if (intro && !(cache && replay))
+    speak(boss ? 'rescue' : cache ? 'treasure' : 'story' + id)
   popup(
     boss ? 'Rescue ' + companions[id] : mission?.title || 'Free play',
-    `<div class="postcard" style="--tone:${tones[id]};--vista:url(${new URL(worlds[id].background, document.baseURI).href})"><div class="vista"></div>${picture}${sparks(12)}${intro ? `<b>${boss ? 'Guardian quest' : worlds[id].name}</b>` : ''}</div>
+    `<div class="postcard" style="--tone:${tones[id]};--vista:url(${new URL(worlds[id].background, document.baseURI).href})"><div class="vista"></div>${picture}${sparks(12)}${intro ? `<b>${boss ? 'Guardian quest' : cache ? (replay ? 'Treasure replay' : '+10 bonus coins') : worlds[id].name}</b>` : ''}</div>
     <div class="level-meta">${mission ? mission.world.name + ' · ' + (replay ? 'Replay' : 'Ch. ' + (mission.chapter + 1)) : 'Free play'} · ${clock(6 * duration(child()))}</div>
-    <p>${task ? `<strong>${fresh ? 'Hatch ' + companions[id] : task.title}</strong> ${task.story} ${!replay ? (boss ? 'Earn 10 bonus coins!' : mission.finale ? '+3 quest coins · +10 chest coins' : '+3 bonus coins') : ''}` : 'Collect up to ' + most + ' ' + worlds[id].item + ', then pick a treasure chest.'}</p>
+    <p>${task ? `<strong>${fresh ? 'Hatch ' + companions[id] : task.title}</strong> ${task.story} ${!replay ? (boss ? 'Earn 10 bonus coins!' : cache ? 'Collect 40 ' + worlds[id].item + ' for 3 more coins!' : '+3 bonus coins') : ''}` : 'Collect up to ' + most + ' ' + worlds[id].item + ', then pick a treasure chest.'}</p>
     <button class="cta">${icon(Video)}Use camera</button><button class="secondary">${icon(Timer)}Timer only</button>
     <small>For an ordinary toothbrush, choose My brush in camera setup. Video stays on your device.</small>`,
   )
@@ -1001,9 +1006,11 @@ async function setup() {
       const available = plain
         ? cam.observation?.angle != null
         : timed || (anchors.length === 3 ? !!cam.offset : cam.visible)
+      const watching = auto && !document.hidden && !modal.open
       const n = next(
         performance.now(),
-        auto && !document.hidden && !modal.open && available && cam.ready,
+        watching && available && cam.ready,
+        watching,
       )
       if (n === 0) {
         begin(!timed, plain)
@@ -1026,18 +1033,20 @@ async function setup() {
             : 'Face guide unavailable · Start manually'
           : cam.effects === 'loading'
             ? 'Getting the face guide ready…'
-            : faceHint ||
-              (!available
-                ? plain
-                  ? 'Show the handle beside your mouth'
-                  : 'Show the dots on the bottom of your brush'
-                : !auto
-                  ? 'Ready when you are!'
-                  : n
-                    ? 'Get ready!'
-                    : cam.ready
-                      ? 'Hold steady…'
-                      : 'Bring the brush near your mouth')
+            : cam.dark && (!cam.hasFace || !available) && !n
+              ? 'A little dark! Turn on a light in front of you.'
+              : faceHint ||
+                (!available
+                  ? plain
+                    ? 'Show the handle beside your mouth'
+                    : 'Show the dots on the bottom of your brush'
+                  : !auto
+                    ? 'Ready when you are!'
+                    : n
+                      ? 'Get ready!'
+                      : cam.ready
+                        ? 'Hold steady…'
+                        : 'Bring the brush near your mouth')
       setText(
         '#status',
         plain && available && !faceHint && !n
@@ -1106,12 +1115,12 @@ function begin(tracking, plain = false) {
   wake()
   main.insertAdjacentHTML(
     'beforeend',
-    `<section class="game${session.task?.boss ? ' boss-round' : ''}">
+    `<section class="game${session.task?.boss || session.task?.cache ? ' boss-round' : ''}">
     <div class="readout"><span>${icon(Timer)}<span id="time">${clock(6 * duration(child()))}</span></span><span id="mode">${plain ? 'My brush · Timed' : tracking ? 'Camera' : 'Timer only'}</span><span class="tally">${art('drop', session.world)}<span id="points">0 / ${most}</span></span></div>
     <div class="segments">${'<div><b></b></div>'.repeat(6)}</div>
     <div class="target"><div class="teeth" aria-hidden="true">${[0, 1, 2, 5, 4, 3].map((z) => '<div data-zone="' + z + '"><i></i><i></i><i></i></div>').join('')}</div><h2 id="zone"></h2></div><p id="tip"></p>
     <div class="scene"><div class="model"></div></div>
-    <div class="nursery">${session.task?.boss ? spell(session.world) : buddy(session.world, creature(session.world, form(session.world)))}${session.task ? '<div class="objective"></div>' : ''}</div>
+    <div class="nursery">${session.task?.boss ? spell(session.world) : session.task?.cache ? `<div class="incubator strongbox">${chestArt(session.world)}<div>${'<i></i>'.repeat(6)}</div></div>` : buddy(session.world, creature(session.world, form(session.world)))}${session.task ? '<div class="objective"></div>' : ''}</div>
     <div id="status"></div>
     <button class="secondary pause">${icon(Pause, 20)}Pause</button></section>`,
   )
@@ -1233,7 +1242,7 @@ function tick() {
       return
     }
     s.zone = zone
-    if (!s.task?.boss) hatch(step, s.hatching)
+    if (!s.task?.boss && !s.task?.cache) hatch(step, s.hatching)
     if (step) bounce($('.target'))
     $('#zone').textContent = zones[zone]
     document.querySelectorAll('[data-zone]').forEach((el) => {
@@ -1312,9 +1321,13 @@ function tick() {
                 ' · Zone ' +
                 (step + 1) +
                 ' of 6'
-            : mission?.chapter
-              ? `${chapters[mission.chapter][0]} · ${step + 1}/6 ${chapters[mission.chapter][1]}`
-              : `Zone ${step + 1} of 6 · ${s.hatching ? ['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step] : companions[s.world] + ' is cheering you on!'}`
+            : s.task?.cache
+              ? s.gone === 6
+                ? 'Treasure unlocked!'
+                : 'Brush to light gem ' + (s.gone + 1) + ' of 6'
+              : mission?.chapter
+                ? `${chapters[mission.chapter][0]} · ${step + 1}/6 ${chapters[mission.chapter][1]}`
+                : `Zone ${step + 1} of 6 · ${s.hatching ? ['Help ' + companions[s.world] + ' hatch!', 'The egg is warming up!', 'A tiny crack!', 'Halfway there!', 'Almost ready!', companions[s.world] + ' hatched!'][step] : companions[s.world] + ' is cheering you on!'}`
         : !cam.visible
           ? 'Keep brushing! Show Finn the dots if you can'
           : !cam.moving
@@ -1410,11 +1423,11 @@ function finish() {
   window.scrollTo(0, 0)
   main.innerHTML = `<section class="page finish">
    ${sparks(18)}
-   <h1>${rescued ? 'Spell broken!' : winged ? 'New wings!' : finale ? 'Chest opened!' : 'Well done!'}</h1>
+   <h1>${rescued ? 'Spell broken!' : winged ? 'New wings!' : finale ? 'Treasure unlocked!' : 'Well done!'}</h1>
    ${rescued || winged ? `<button class="promotion"><img src="${creature(world, rescued ? 3 : 2)}" alt=""><span>${rescued ? guardianName(world) : companions[world] + ' grew wings!'}<small>${rescued ? 'Equip for +2 coins on new quests' : '+1 coin on new quests here'}</small></span></button>` : ''}
    <div class="stars" role="img" aria-label="${collected} of ${most}">${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i};--fill:${Math.max(0, Math.min(1, collected / perZone - i))}"><img src="./prop5.webp" alt=""><img src="./prop5.webp" alt=""></span>`).join('')}</div>
    <p>${clock(6 * seconds)} · ${collected} of ${most} ${worlds[world].item}</p>
-   <h2 class="pick">Pick a treasure chest!</h2>
+   <h2 class="pick" aria-live="polite">${finale ? 'Pick a chest · +10 bonus coins!' : 'Pick a treasure chest!'}</h2>
    <div class="chests">${chestColors.map((color, i) => `<button class="chest" style="--i:${i}" aria-label="${color} chest">${chestArt(i)}${chestArt(i, true)}<span class="haul"></span></button>`).join('')}</div>
    <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${extras.length ? ' · ' + extras.join(' · ') : ''} ${icon(ChevronRight, 18)}</a>
    ${gift ? '<button class="secondary equip">Equip ' + gift.name + '</button>' : ''}
@@ -1458,9 +1471,12 @@ function finish() {
       coins +
       '</b>')
   boxes.forEach(
-    (box) =>
+    (box, color) =>
       (box.onclick = () => {
         if (!page.classList.contains('picking')) return
+        reveal(box, color, coins, gift, finale, (event) =>
+          music.fx(event, world),
+        )
         page.classList.remove('picking')
         $('.pick').textContent = gift
           ? 'You found ' + gift.name + '!'
@@ -1472,7 +1488,6 @@ function finish() {
         }
         box.classList.add('open', 'chosen')
         show(box, { coins, gift })
-        music.fx('reward', world)
         if (
           surprise &&
           !gift &&
@@ -1481,7 +1496,6 @@ function finish() {
           performance.now() - revealedAt > 4200
         )
           speak('trail')
-        burst(...center(box), gift ? 40 : 24, true)
       }),
   )
   if (gift)

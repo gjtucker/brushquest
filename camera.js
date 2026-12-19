@@ -1,6 +1,6 @@
 import { sight } from './sight.js'
 import { wearSrc } from './wearables.js'
-import { ovalWidth, framing } from './readiness.js'
+import { ovalWidth, framing, lowLight } from './readiness.js'
 import { markerDetector } from './tracker.js'
 import { brushTrack, steadyFields } from './follow.js'
 
@@ -122,7 +122,8 @@ export function camera(view) {
     }
     return best
   }
-  let lastFrame = -1
+  let lastFrame = -1,
+    dimSince = null
   function scan() {
     if (video.readyState < 2 || document.hidden || !stream.active) return
     const w = 320,
@@ -137,8 +138,14 @@ export function camera(view) {
       view.style.setProperty('--ratio', video.videoWidth / video.videoHeight)
     }
     ctx.drawImage(video, 0, 0, w, h)
-    const pos = !timed && detect(ctx.getImageData(0, 0, w, h).data)
     const time = performance.now()
+    const pixels =
+      !timed || time - scanned > 125 ? ctx.getImageData(0, 0, w, h).data : null
+    if (pixels && time - scanned > 125) {
+      if (lowLight(pixels, w, h)) dimSince ??= time
+      else dimSince = null
+    }
+    const pos = !timed && detect(pixels)
     if (model && time - scanned > 125) {
       scanned = time
       try {
@@ -205,7 +212,6 @@ export function camera(view) {
     grin.hidden = !face || !grin.hasAttribute('src')
     tracker?.read(ctx, w, h, time - seen < 240 ? face : null, time)
     if (timed) return
-    if (pos) capSeen = time
     const unit = face ? face.width * w : w * 0.25
     // Between pose readings the last fist still vouches for a cap, but
     // only a new reading may stand in for one.
@@ -218,6 +224,7 @@ export function camera(view) {
             unit,
           )
         : track.state(time)
+    if (pos && brush.source === 'cap' && brush.accepted === time) capSeen = time
     const at = brush.position
     // Brush location relative to the mouth, in face widths.
     offset =
@@ -304,6 +311,9 @@ export function camera(view) {
       track = brushTrack()
       brush = track.state(0)
     },
+    get dark() {
+      return dimSince != null && performance.now() - dimSince > 900
+    },
     get framing() {
       return framing(this.hasFace ? face : null, canvas.width / canvas.height)
     },
@@ -314,7 +324,7 @@ export function camera(view) {
         !this.framing &&
         performance.now() - seen < 300 &&
         (timed ||
-          (performance.now() - capSeen < 215 &&
+          (performance.now() - capSeen < 265 &&
             offset &&
             Math.hypot(offset.x, offset.y) < 1.55))
       )

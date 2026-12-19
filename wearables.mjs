@@ -59,7 +59,7 @@ try {
     await p.evaluate(() =>
       Promise.all([...document.images].map((i) => i.decode())),
     )
-    assert.equal(await p.locator('.stock .card').count(), 11)
+    assert.equal(await p.locator('.stock-grid:not(.fantasy-stock) .card').count(), 11)
     if ([5, 12].includes(w.id)) await snap('shop' + w.id)
   }
   console.log('All shop items OK')

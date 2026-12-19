@@ -135,6 +135,30 @@ export function validBrush(model) {
 // A hand is soft evidence only. It cannot make a missing brush appear.
 export function locateBrush(data, w, h, mouth, size, model, hand = null) {
   if (!validBrush(model) || !(size >= 38 && size < w * 0.95)) return null
+  // Match the profile under a warm lamp. Estimate the color cast from
+  // highlights sampled sparsely across the image.
+  let red = 0,
+    green = 0,
+    blue = 0,
+    noise = 0,
+    n = 0
+  for (let i = 0; i < data.length - 4; i += 68) {
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2]
+    // Estimate color noise independently of changes in brightness.
+    noise += Math.abs(r - g - (data[i + 4] - data[i + 5]))
+    n++
+    if (g < 65 || Math.min(r, g, b) < Math.max(r, g, b) * 0.32) continue
+    const weight = g * g * g
+    red += r * weight
+    green += g * weight
+    blue += b * weight
+  }
+  const warm =
+    noise > 2.5 * n && green > 0 && red > green * 1.12 && green > blue * 1.1
+  const kr = warm ? Math.max(0.72, green / red) : 1
+  const kb = warm ? Math.min(1.55, green / blue) : 1
   const sections = model.sections
   const scores = []
   let best = null
@@ -185,18 +209,30 @@ export function locateBrush(data, w, h, mouth, size, model, hand = null) {
           let error = 255
           for (let b = 0; b < 3; b++) {
             const c = sections[b].rgb
-            const red = data[k] - c[0],
+            const red = data[k] * kr - c[0],
               green = data[k + 1] - c[1],
-              blue = data[k + 2] - c[2]
-            const light = Math.max(-80, Math.min(64, (red + green + blue) / 3))
+              blue = data[k + 2] * kb - c[2]
+            const exposure = warm
+              ? Math.max(
+                  -0.66,
+                  Math.min(
+                    0.5,
+                    (red + green + blue) / Math.max(150, c[0] + c[1] + c[2]),
+                  ),
+                )
+              : 0
+            const light = warm
+              ? (exposure * (c[0] + c[1] + c[2])) / 3
+              : Math.max(-80, Math.min(64, (red + green + blue) / 3))
+            const lightOffset = warm ? 0 : light
             error = Math.min(
               error,
               Math.max(
-                Math.abs(red - light),
-                Math.abs(green - light),
-                Math.abs(blue - light),
+                Math.abs(red - c[0] * exposure - lightOffset),
+                Math.abs(green - c[1] * exposure - lightOffset),
+                Math.abs(blue - c[2] * exposure - lightOffset),
               ) +
-                Math.abs(light) * 0.24 +
+                Math.abs(light) * (warm ? 0.2 : 0.24) +
                 Math.abs(b - band) * 4,
             )
           }

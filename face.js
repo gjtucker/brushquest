@@ -15,51 +15,98 @@ export async function faceDetector() {
       minDetectionConfidence: 0.56,
     },
   )
+  // If the normal pass misses the oval, magnify the central region for
+  // the fixed-size model. Stretch local contrast on this scratch copy only.
+  const focus = document.createElement('canvas')
+  const ctx = focus.getContext('2d', { willReadFrequently: true })
+  const levels = new Uint32Array(256)
+  let stamp = -1
+  function detect(canvas, time, near, scale = 1) {
+    const { width: w, height: h } = canvas
+    const map = (n) => 0.5 + (n - 0.5) * scale
+    let best = null,
+      high = 0
+    // MediaPipe VIDEO expects strictly increasing integer timestamps.
+    stamp = Math.max(Math.floor(time), stamp + 1)
+    for (const d of detector.detectForVideo(canvas, stamp).detections) {
+      const [left, right, , mouth] = d.keypoints
+      const width = (d.boundingBox.width / w) * scale
+      const x = map((left.x + right.x) / 2),
+        eyes = map((left.y + right.y) / 2)
+      // A nearby adult at the edge should not outrank the child in the oval,
+      // even when the brush handle points towards that adult.
+      const off = Math.hypot(x - 0.5, ((eyes - 0.41) * h) / w)
+      let score = Math.min(0.42, width) ** 0.55 / (1 + 32 * off * off)
+      if (near)
+        score *=
+          1 +
+          0.55 *
+            Math.max(
+              0,
+              1 -
+                Math.hypot(x - near.x, ((map(mouth.y) - near.y) * h) / w) /
+                  (1.8 * width),
+            )
+      if (score <= high) continue
+      high = score
+      best = {
+        width,
+        x: 1 - map(mouth.x),
+        y: map(mouth.y),
+        eyeSpan:
+          scale * Math.hypot(left.x - right.x, ((left.y - right.y) * h) / w),
+        eyes,
+        center: 1 - x,
+        angle: Math.atan2((left.y - right.y) * h, (right.x - left.x) * w),
+      }
+    }
+    return best
+  }
   return {
-    // near: where the brush cap or the last face was, as fractions of the
-    // unmirrored frame. With several people in view, follow the player:
-    // the large, central face that is closest to it.
     read(canvas, time, near) {
       const { width: w, height: h } = canvas
-      let detection = null,
-        best = 0
-      for (const d of detector.detectForVideo(canvas, time).detections) {
-        const box = d.boundingBox,
-          size = box.width / w,
-          x = (box.originX + box.width / 2) / w,
-          y = (box.originY + box.height / 2) / h
-        let score = size * (1 - Math.abs(x - 0.5))
-        if (near)
-          score *=
-            1 +
-            2 *
-              Math.max(
-                0,
-                1 - Math.hypot(x - near.x, ((y - near.y) * h) / w) / (1.8 * size),
-              )
-        if (score > best) {
-          best = score
-          detection = d
+      const first = detect(canvas, time, near)
+      const centered = (f) =>
+        Math.abs(f.center - 0.5) < 0.14 &&
+        (Math.abs(f.eyes - 0.41) * h) / w < 0.16
+      if (first && centered(first)) return first
+      const scale = 0.68
+      if (focus.width !== w || focus.height !== h) {
+        focus.width = w
+        focus.height = h
+      }
+      ctx.drawImage(
+        canvas,
+        ((1 - scale) * w) / 2,
+        ((1 - scale) * h) / 2,
+        w * scale,
+        h * scale,
+        0,
+        0,
+        w,
+        h,
+      )
+      const frame = ctx.getImageData(0, 0, w, h),
+        d = frame.data
+      levels.fill(0)
+      for (let i = 0; i < d.length; i += 16)
+        levels[(d[i] + 2 * d[i + 1] + d[i + 2]) >> 2]++
+      let dark = 0,
+        light = 255
+      for (let n = 0; dark < 128 && n < w * h * 0.005; dark++) n += levels[dark]
+      for (let n = 0; light > dark && n < w * h * 0.005; light--)
+        n += levels[light]
+      const gain = Math.min(3, 218 / Math.max(1, light - dark))
+      if (gain > 1.1) {
+        for (let i = 0; i < d.length; i += 4) {
+          d[i] = (d[i] - dark) * gain + 14
+          d[i + 1] = (d[i + 1] - dark) * gain + 14
+          d[i + 2] = (d[i + 2] - dark) * gain + 14
         }
+        ctx.putImageData(frame, 0, 0)
       }
-      if (!detection) return null
-      const [left, right, , mouth] = detection.keypoints
-      const width = detection.boundingBox.width / canvas.width
-      return {
-        width,
-        x: 1 - mouth.x,
-        y: mouth.y,
-        eyeSpan: Math.hypot(
-          left.x - right.x,
-          ((left.y - right.y) * canvas.height) / canvas.width,
-        ),
-        eyes: (left.y + right.y) * 0.5,
-        center: 1 - (left.x + right.x) * 0.5,
-        angle: Math.atan2(
-          (left.y - right.y) * canvas.height,
-          (right.x - left.x) * canvas.width,
-        ),
-      }
+      const second = detect(focus, time, near, scale)
+      return second && centered(second) ? second : first
     },
     close() {
       detector.close()
@@ -106,8 +153,7 @@ export async function poseDetector() {
     read(canvas, time) {
       const p = model.detectForVideo(canvas, time).landmarks[0]
       if (!p) return null
-      const seen = (...ids) =>
-        Math.min(...ids.map((i) => p[i].visibility ?? 1))
+      const seen = (...ids) => Math.min(...ids.map((i) => p[i].visibility ?? 1))
       const mid = (...ids) => ({
         x: ids.reduce((n, i) => n + p[i].x, 0) / ids.length,
         y: ids.reduce((n, i) => n + p[i].y, 0) / ids.length,

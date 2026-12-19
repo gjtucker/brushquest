@@ -40,7 +40,7 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
           clearInterval(video)
           return
         }
-        ctx.fillStyle = '#354779'
+        ctx.fillStyle = window.showFace ? '#354779' : '#171824'
         ctx.fillRect(0, 0, 320, 240)
         const circle = (x, y, r, color, h = r) => {
           ctx.beginPath()
@@ -74,6 +74,8 @@ export function faceDetector(){return {read:()=> window.showFace?{width:.31,x:.5
     await p.waitForSelector('#auto')
   }
   await setup()
+  await p.waitForSelector('#status:has-text("Turn on a light")')
+  assert(await p.isHidden('.count'))
   await p.evaluate(() => (window.showFace = true))
   await p.waitForSelector('.aim.aligned')
   await p.waitForTimeout(700)

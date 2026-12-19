@@ -7,7 +7,7 @@ import {
   treasure,
 } from './journey.js'
 import { perZone } from './games.js'
-import { companions, tones, burst, center, bounce } from './magic.js'
+import { chestArt, companions, tones, burst, center, bounce } from './magic.js'
 
 // The final island's chest is always the guardian, even if the player
 // returns for an optional path after the rescue. Replays keep the encounter.
@@ -91,6 +91,16 @@ export function adventure(m, p) {
   // the task and the encounter without changing the six dental prompts.
   const visits = p.history.filter((h) => h.stage === stage).length
   const seed = (Math.imul((stage + 1) * 37 + w.id, 2654435761) >>> 0) + visits
+  if (m.finale)
+    return {
+      cache: true,
+      id: w.id,
+      title: 'Light six gems!',
+      story: 'Each zone lights one gem. Finish all six to unlock the treasure.',
+      kind: 0,
+      goal: 40,
+      surprise: 1 + ((seed >>> 8) % 4),
+    }
   const kind = (w.id + chapter + stop + visits) % 3
   const goal = kind === 0 ? 34 + (seed % 13) : kind === 1 ? 3 + (seed % 3) : 2
   const symbol = (seed + chapter) % quests.length
@@ -169,13 +179,31 @@ export function updateQuest(s, step, fx) {
   const task = s.task
   if (!task) return
   const banner = document.querySelector('.objective')
-  if (task.boss) {
+  if (!task.boss) s.counts[step] = s.loot
+  if (task.boss || task.cache) {
     // Release one crystal per zone, even when the camera misses movement.
     const gone =
       step +
       (s.loot === perZone || s.elapsed % s.zoneMs >= s.zoneMs * 0.95 ? 1 : 0)
     if (gone === s.gone) return
     s.gone = gone
+    if (task.cache) {
+      const el = document.querySelector('.strongbox')
+      const label = gone === 6 ? 'Unlocked!' : gone + '/6 gems'
+      banner.textContent = label + (s.fresh ? ' · +10' : '')
+      if (gone === 6) {
+        el.querySelector('img').outerHTML = chestArt(s.world, true)
+        banner.classList.add('won')
+      }
+      el.querySelectorAll('i').forEach((gem, i) => {
+        if (i >= gone || gem.classList.contains('lit')) return
+        gem.classList.add('lit')
+        burst(...center(gem), gone === 6 ? 28 : 10)
+        bounce(el.querySelector('img'))
+        fx(gone === 6 ? 'victory' : 'open', s.world, i)
+      })
+      return
+    }
     const el = document.querySelector('.spell')
     el.style.setProperty('--released', gone / 6)
     el.classList.toggle('rescued', gone === 6)
@@ -192,7 +220,6 @@ export function updateQuest(s, step, fx) {
         : 6 - gone + (gone === 5 ? ' crystal left' : ' crystals left')
     return
   }
-  s.counts[step] = s.loot
   const n = Math.min(questProgress(task, s.counts), task.goal)
   const found = s.fresh && step === task.surprise && s.loot >= 8
   if (found && !s.surprised) {
