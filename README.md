@@ -58,9 +58,9 @@ One brush on a local calendar day keeps a streak alive. The daily goal is two br
 
 ## Snake Clash gifts
 
-Off by default. Open **Progress → Parent dashboard**, choose a player and turn on **Snake Clash gifts**. Each finished brushing then puts a gift in [Snake Clash](https://gjtucker.github.io/snakeclash/), up to two a day. Offline entries bring none. The first switch-on on a device adds one gift to try it. Open gifts in Snake Clash under **Daily**.
+Off by default. Open **Progress → Parent dashboard**, choose a player and turn on **Snake Clash gifts**. Each finished brushing then brings a gift in [Snake Clash](https://gjtucker.github.io/snakeclash/), up to two a day. Offline entries bring none. The first switch-on on a device adds one gift to try it. The map gets a **Snake Clash** button, and the results screen offers to open the gift.
 
-Both games are served from the same site, so they share browser storage. BrushQuest keeps a counter under `brushquest-gifts-v1` with a random ID and a number, and nothing else about the player. Snake Clash only reads it and stores how many gifts it has opened in its own save. Use both games in the same browser on the same device. On an iPad, home-screen apps keep separate storage, so open both in Safari instead.
+BrushQuest keeps a counter under `brushquest-gifts-v1` with a random ID and a number, and nothing else about the player. Snake Clash is served from the same site and reads that counter, then stores how many gifts it has opened in its own save. Home-screen apps on an iPad or iPhone each keep their own storage, so the button to Snake Clash also carries the counter in its link. On those devices always start Snake Clash with that button, not from an icon of its own.
 
 ## Adding content
 

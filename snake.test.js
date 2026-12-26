@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { connect, earn, key, read } from './snake.js'
+import { connect, earn, key, link, read } from './snake.js'
 import { pack, unpack } from './passport.js'
 import { migrate } from './family.js'
 const box = () => {
@@ -44,6 +44,13 @@ test('the counter keeps the format Snake Clash reads', () => {
   assert.deepEqual(read(store), { id: 'abc', earned: 3 })
   assert.equal(earn(store, { snakeGifts: true, history: [{ date: 1 }] }, 1), true)
   assert.equal(store.getItem(key), '{"id":"abc","earned":4}')
+})
+test('the link carries the counter for home-screen apps', () => {
+  const store = box()
+  assert.equal(link(store), '../snakeclash/')
+  // the same link is checked in Snake Clash's brush.test.ts
+  store.setItem(key, '{"id":"abc","earned":3}')
+  assert.equal(link(store), '../snakeclash/#brush=abc.3')
 })
 test('damaged or blocked storage never breaks a session', () => {
   const no = () => {

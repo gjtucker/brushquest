@@ -603,7 +603,7 @@ body.show-finish.in-world:before {
   pointer-events: none;
 }
 .finish.picking
-  :is(.wallet, .equip, .new-pals, .achievement, #victory, .cta, .finish-links) {
+  :is(.wallet, .equip, .new-pals, .achievement, .snake-gift, #victory, .cta, .finish-links) {
   display: none;
 }
 .tally {

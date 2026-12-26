@@ -16,6 +16,7 @@ import {
   Lock,
   Play,
   Box,
+  Gift,
   CircleHelp,
   Plus,
   Minus,
@@ -138,6 +139,7 @@ export function mapScreen({
   fx,
   demo,
   help,
+  snake,
   chime,
   save,
 }) {
@@ -503,7 +505,7 @@ export function mapScreen({
       <div class="sailing">
         <button id="start" class="cta"></button>
         <button id="quest-preview" class="secondary" hidden>${icon(Video, 17)} Camera &amp; quest preview</button>
-        <div class="links"><button class="link" id="show3d">${icon(Box, 19)}3D guide</button><a class="link purse" href="#shop">${art('drop', 10)}<span id="balance">${player.coins}</span> Shop</a><button class="link" id="help">${icon(CircleHelp, 19)}How to play</button></div>
+        <div class="links${player.snakeGifts ? ' with-snake' : ''}"><button class="link" id="show3d">${icon(Box, 19)}3D guide</button><a class="link purse" href="#shop">${art('drop', 10)}<span id="balance">${player.coins}</span> Shop</a>${player.snakeGifts ? `<button class="link" id="snake">${icon(Gift, 19)}Snake Clash</button>` : ''}<button class="link" id="help">${icon(CircleHelp, 19)}How to play</button></div>
       </div>
       <div class="map-hint"><span>${icon(Move, 16)} Drag to explore</span><span>${icon(Compass, 16)} Tap an island</span></div>
     </section>`
@@ -523,6 +525,7 @@ export function mapScreen({
     $('.quest-log').onclick = hunt
     $('#show3d').onclick = demo
     $('#help').onclick = help
+    if ($('#snake')) $('#snake').onclick = snake
     $('#zoomin').onclick = () => view.zoom(1.32)
     $('#zoomout').onclick = () => view.zoom(1 / 1.32)
     $('#overview-map').onclick = () =>

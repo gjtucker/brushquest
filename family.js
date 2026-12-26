@@ -175,7 +175,7 @@ export function family(data, popup, save, route, offerSave, connectSnake) {
     <div class="profiles"><button class="secondary rename">Edit name</button><button class="secondary fix">Edit streak</button></div><div class="profiles"><button class="secondary share">Progress link</button><button class="secondary import-save">Paste link</button></div>
     <label>Time per zone<select id="duration">${[20, 25, 30].map((n) => `<option value="${n}" ${n === duration(child) ? 'selected' : ''}>${n}s · ${clock(n * 6)} total</option>`).join('')}</select></label>
     <label>Snake Clash gifts<input id="snake-gifts" type="checkbox" ${child.snakeGifts ? 'checked' : ''}></label>
-    <small>Each finished brushing puts a gift in Snake Clash on this device, up to two a day.</small>
+    <small>Each finished brushing brings a gift in Snake Clash, up to two a day. Use the Snake Clash button on the map to open them.</small>
     <p>${week[6].count} of 2 sessions today · ${week.reduce((n, d) => n + d.missed, 0)} missed in the previous six days</p>
     <div class="week">${week.map(({ d, count, missed }) => `<div>${d.toLocaleDateString('en', { weekday: 'short' })}<b class="${missed ? 'short' : ''}">${missed === null ? '–' : count + '/2'}</b></div>`).join('')}</div>
     <h3>Recent sessions</h3>

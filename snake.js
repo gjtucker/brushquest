@@ -16,6 +16,12 @@ export function read(store) {
     return null
   }
 }
+// Home-screen apps on an iPad or iPhone keep storage of their own, so the
+// button to Snake Clash also carries the counter in its link.
+export function link(store) {
+  const d = read(store)
+  return '../snakeclash/' + (d ? '#brush=' + d.id + '.' + d.earned : '')
+}
 function add(store) {
   const d = read(store) || {
     id: Math.random().toString(36).slice(2) + Date.now().toString(36),

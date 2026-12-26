@@ -668,3 +668,22 @@ dialog::backdrop {
     width: min(92vw, 139svh);
   }
 }
+/* Four links instead of three: on a phone the words fit without their icons. */
+@media (max-width: 520px) {
+  .sailing .links.with-snake {
+    gap: 12px;
+  }
+  .sailing .links.with-snake svg {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .sailing .links.with-snake {
+    gap: 9px;
+    padding-inline: 6px;
+  }
+  .sailing .links.with-snake .link {
+    font-size: 13px;
+    padding-inline: 1px;
+  }
+}

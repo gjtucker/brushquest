@@ -11,7 +11,7 @@ import {
   guardianName,
 } from './legends.js'
 import { unpack, starsOf } from './passport.js'
-import { connect, earn } from './snake.js'
+import { connect, earn, link } from './snake.js'
 import { trainer } from './calibration.js'
 import {
   award,
@@ -597,6 +597,7 @@ function home() {
       begin(false)
     },
     fx: music.fx,
+    snake: openSnake,
     demo,
     chime,
     help: function help() {
@@ -1346,6 +1347,14 @@ function tick() {
                 : 'Great moves!',
   )
 }
+// Same window on purpose: a home-screen app then keeps both games inside it.
+function openSnake() {
+  let url = '../snakeclash/'
+  try {
+    url = link(localStorage)
+  } catch {}
+  location.href = url
+}
 function finish() {
   const p = child(),
     m = mission,
@@ -1443,7 +1452,7 @@ function finish() {
    <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${extras.length ? ' · ' + extras.join(' · ') : ''} ${icon(ChevronRight, 18)}</a>
    ${gift ? '<button class="secondary equip">Equip ' + gift.name + '</button>' : ''}
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
-   <a class="achievement" href="#progress">${message}</a>${snakeGift ? `<p class="achievement snake-gift">${icon(Gift, 20)} A gift is waiting in Snake Clash!</p>` : ''}${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
+   <a class="achievement" href="#progress">${message}</a>${snakeGift ? `<button class="secondary snake-gift">${icon(Gift, 20)} Open your Snake Clash gift</button>` : ''}${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
    <button id="victory" class="secondary">${icon(Camera, 20)} Take a victory photo</button>
    <button class="cta">${next ? 'Next · ' + next.world.name : newChapter ? m.world.islands[exits[0]] : 'Back to map'} ${icon(ChevronRight)}</button>
    <div class="finish-links">${next ? '<button class="link" id="other-path">Stay in ' + m.world.name + '</button>' : ''}${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + m.world.islands[newBridge] + ' →</button>' : ''}${exits
@@ -1519,6 +1528,7 @@ function finish() {
       bounce($('.chest.chosen'))
       burst(...center($('.chest.chosen')), 18)
     }
+  if (snakeGift) $('.snake-gift').onclick = openSnake
   $('#victory').onclick = () =>
     photoBooth({ player: p, gift, modal, popup, friendPath, chime })
   $('.finish .cta').onclick = () => {
