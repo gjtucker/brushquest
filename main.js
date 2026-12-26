@@ -11,6 +11,7 @@ import {
   guardianName,
 } from './legends.js'
 import { unpack, starsOf } from './passport.js'
+import { connect, earn } from './snake.js'
 import { trainer } from './calibration.js'
 import {
   award,
@@ -99,6 +100,7 @@ import {
   Check,
   Lock,
   Flame,
+  Gift,
   Users,
   Camera,
   ChevronRight,
@@ -152,7 +154,12 @@ migrate(data)
 const zoom = pageZoom(data)
 save()
 const child = () => data.children[data.active]
-const { picker, gate } = family(data, popup, save, route, offerSave)
+const { picker, gate } = family(data, popup, save, route, offerSave, (p, on) => {
+  // Reading the localStorage name itself throws when storage is blocked.
+  try {
+    connect(localStorage, p, on)
+  } catch {}
+})
 // Free play borrows the reef.
 const freeWorld = 5
 let disposeGuide
@@ -1403,6 +1410,10 @@ function finish() {
   const badges = award(p)
   const prizes = costs.flatMap((v, i) => (old < v && total() >= v ? [i] : []))
   save()
+  let snakeGift = false
+  try {
+    snakeGift = earn(localStorage, p)
+  } catch {}
   cleanup()
   chime(523, 659, 784, 1046)
   const message =
@@ -1432,7 +1443,7 @@ function finish() {
    <a href="#shop" class="wallet">${art('drop', 10)} +${coins} coins ${extras.length ? ' · ' + extras.join(' · ') : ''} ${icon(ChevronRight, 18)}</a>
    ${gift ? '<button class="secondary equip">Equip ' + gift.name + '</button>' : ''}
    ${first || prizes.length ? '<div class="new-pals">' + (first ? art('baby', world) : '') + prizes.map(friendImg).join('') + '<strong>' + [...(first ? [companions[world]] : []), ...prizes.map((i) => friends[i])].join(' · ') + ' joined you!</strong></div>' : ''}
-   <a class="achievement" href="#progress">${message}</a>${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
+   <a class="achievement" href="#progress">${message}</a>${snakeGift ? `<p class="achievement snake-gift">${icon(Gift, 20)} A gift is waiting in Snake Clash!</p>` : ''}${saved ? '' : '<p>Device storage unavailable. Progress is temporary.</p>'}
    <button id="victory" class="secondary">${icon(Camera, 20)} Take a victory photo</button>
    <button class="cta">${next ? 'Next · ' + next.world.name : newChapter ? m.world.islands[exits[0]] : 'Back to map'} ${icon(ChevronRight)}</button>
    <div class="finish-links">${next ? '<button class="link" id="other-path">Stay in ' + m.world.name + '</button>' : ''}${newBridge != null ? '<button class="link" data-sail="' + newBridge + '">New bridge to ' + m.world.islands[newBridge] + ' →</button>' : ''}${exits

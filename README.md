@@ -56,6 +56,12 @@ Open **Progress → Parent dashboard** and solve a short multiplication problem.
 
 One brush on a local calendar day keeps a streak alive. The daily goal is two brushes. The current day has until midnight to keep yesterday’s streak. Use **Edit streak** to record one or two offline brushes per day for a single date or vacation range. Clear offline removes those entries only. Corrections affect the chart, streak and habit achievements. They never create camera readings, coins, stars or map progress. Earned badges stay earned.
 
+## Snake Clash gifts
+
+Off by default. Open **Progress → Parent dashboard**, choose a player and turn on **Snake Clash gifts**. Each finished brushing then puts a gift in [Snake Clash](https://gjtucker.github.io/snakeclash/), up to two a day. Offline entries bring none. The first switch-on on a device adds one gift to try it. Open gifts in Snake Clash under **Daily**.
+
+Both games are served from the same site, so they share browser storage. BrushQuest keeps a counter under `brushquest-gifts-v1` with a random ID and a number, and nothing else about the player. Snake Clash only reads it and stores how many gifts it has opened in its own save. Use both games in the same browser on the same device. On an iPad, home-screen apps keep separate storage, so open both in Safari instead.
+
 ## Adding content
 
 For a new world with ID `n`, add its backdrop as `public/world{n}.webp` and its 344 × 224 world picker image as `public/art/atlas{n}.webp`. Under `public/art/`, provide a transparent 1536 × 1024 `land{n}.webp` with a clear center, plus three transparent 512 × 512 landmarks starting at `place{3*n}.webp`. All islands in a world share the ground asset. The original nine worlds keep their existing landmark indices.
